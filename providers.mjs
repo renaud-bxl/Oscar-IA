@@ -256,22 +256,33 @@ async function request(name, url, headers, body, signal) {
   }
   const bytes = []
   let length = 0
-  for await (const chunk of response.body || []) {
-    length += chunk.byteLength
-    if (length > byteLimit) throw new Error(name + ' · réponse trop volumineuse.')
-    bytes.push(chunk)
+  try {
+    for await (const chunk of response.body || []) {
+      length += chunk.byteLength
+      if (length > byteLimit) break
+      bytes.push(chunk)
+    }
+  } catch {
+    // The response can fail after HTTP 200. Do not expose transport diagnostics.
+    signal.throwIfAborted()
+    throw new Error(name + ' · réponse du service invalide.')
   }
+  if (length > byteLimit) throw new Error(name + ' · réponse trop volumineuse.')
   try {
     const json = JSON.parse(Buffer.concat(bytes).toString('utf8'))
-    if (json && !json.error) return json
+    if (json && !json.error && !['failed','cancelled','canceled'].includes(json.status)) return json
   } catch { /* Réponse non JSON */ }
   throw new Error(name + ' · réponse du service invalide.')
 }
 
 function isLocalTag(tag) {
-  const id = tag.name || tag.model
+  const id = tag?.name || tag?.model
   return typeof id === 'string' && !tag.remote_host && !tag.remote_model &&
     !/(?:^|[-:/])cloud(?:[-:/]|$)|ollama\.com/i.test(id)
+}
+
+function validModelName(name) {
+  return typeof name === 'string' && name.trim().length > 0 && name.length <= 512 && !/[\x00-\x1f]/.test(name)
 }
 
 async function localMode(id, cfg, signal) {
@@ -279,7 +290,7 @@ async function localMode(id, cfg, signal) {
     const port = Number(process.env.OSCAR_LLAMAPORT)
     const model = process.env.OSCAR_LLAMAMODEL
     const direct = !process.env.OSCAR_LLAMAPORT
-    const ready = Boolean(model && (direct || (Number.isInteger(port) && port > 0 && port <= 65535)))
+    const ready = validModelName(model) && (direct || (Number.isInteger(port) && port > 0 && port <= 65535))
     return mode('local', 'llama.cpp', ready, ready ? (direct ? 'Exécution locale directe, sans serveur.' : 'Modèle chargé sur cet ordinateur.') :
       'Charge un modèle GGUF dans OSCAR Local.', ready ? [model] : [])
   }
@@ -290,8 +301,8 @@ async function localMode(id, cfg, signal) {
     const json = await request(cfg.name, url, bearer(keyOf(cfg)), null, signal)
     const list = ollama
       ? json.models.filter(isLocalTag).map(tag => tag.name || tag.model)
-      : json.data.map(tag => tag.id)
-    const models = [...new Set(list.filter(item => typeof item === 'string' && item.length && item.length <= 512))]
+      : json.data.map(tag => tag?.id)
+    const models = [...new Set(list.filter(validModelName))]
     return mode('local', 'Serveur local', Boolean(models.length), models.length
       ? server + ' · ' + models.length + ' modèle(s)'
       : 'Aucun modèle local disponible. Charge un modèle dans ' + cfg.name + '.', models)
@@ -321,7 +332,7 @@ const maxTokens = 4096
 const messages = prompt => [{ role: 'user', content: prompt }]
 const geminiOptions = { store: false, generation_config: { max_output_tokens: maxTokens } }
 const joinText = (content, kind = 'text') => Array.isArray(content)
-  ? content.filter(block => block.type === kind && typeof block.text === 'string').map(block => block.text).join('\n')
+  ? content.filter(block => block?.type === kind && typeof block.text === 'string').map(block => block.text).join('\n')
   : ''
 
 async function cloudAnswer(id, cfg, model, prompt, signal, json) {
@@ -335,7 +346,8 @@ async function cloudAnswer(id, cfg, model, prompt, signal, json) {
       ...(json ? { text: { format: { type: 'json_object' } } } : {})
     })
     if (result.status === 'incomplete') throw truncated(cfg.name)
-    return result.output?.filter(item => item.type === 'message')
+    if (!Array.isArray(result.output)) return ''
+    return result.output.filter(item => item?.type === 'message')
       .map(item => joinText(item.content, 'output_text')).join('\n')
   }
   if (id === 'claude') {
@@ -349,7 +361,8 @@ async function cloudAnswer(id, cfg, model, prompt, signal, json) {
     const result = await post('https://generativelanguage.googleapis.com/v1beta/interactions',
       { model, input: prompt, ...geminiOptions }, { 'x-goog-api-key': key, 'Api-Revision': '2026-05-20' })
     if (result.status === 'incomplete') throw truncated(cfg.name)
-    return joinText(result.steps?.findLast(step => step.type === 'model_output')?.content)
+    if (!Array.isArray(result.steps)) return ''
+    return joinText(result.steps.findLast(step => step?.type === 'model_output')?.content)
   }
   const url = id === 'mistral' ? 'https://api.mistral.ai/v1/chat/completions' : 'https://api.deepseek.com/chat/completions'
   return chatText(cfg.name, await post(url, { model, messages: messages(prompt), max_tokens: maxTokens,
@@ -381,6 +394,7 @@ async function localAnswer(id, cfg, model, prompt, signal, json) {
       ...(json ? { format: 'json' } : {})
     }, signal)
     if (result.done_reason === 'length') throw truncated(cfg.name)
+    if (result.done === false) throw new Error(cfg.name + ' · réponse du service invalide.')
     return result.message?.content
   }
   const host = id === 'oscar' ? 'http://127.0.0.1:' + Number(process.env.OSCAR_LLAMAPORT) : localHosts.lmstudio
@@ -466,6 +480,7 @@ async function cliAnswer(id, cfg, model, prompt, signal, account = false) {
     const { stdout } = await execution
     if (id !== 'openai') return stdout
     const events = stdout.trim().split(/\r?\n/).map(line => JSON.parse(line))
+    if (events.some(event => event.type === 'turn.failed') || events.at(-1)?.type === 'error') throw Error()
     return events.findLast(event => event.type === 'item.completed' && event.item?.type === 'agent_message')?.item.text
   } catch (error) {
     signal.throwIfAborted()
@@ -485,7 +500,7 @@ export async function ask({ id, mode, model, prompt, signal, json = false }) {
   if (typeof id !== 'string' || !Object.hasOwn(providersById, id)) throw new Error('Fournisseur inconnu.')
   const cfg = providersById[id]
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('Demande vide.')
-  if (typeof model !== 'string' || !model.trim() || model.length > 512 || /[\x00-\x1f]/.test(model) ||
+  if (!validModelName(model) ||
     (cfg.models && !/^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,159}$/.test(model))) throw new Error('Modèle invalide.')
   const timer = AbortSignal.timeout(240000)
   const stop = signal ? AbortSignal.any([signal, timer]) : timer

@@ -20,7 +20,9 @@ export async function authorizeClient({id,binary,env,activeProcesses,signal}) {
   try{
     signal.throwIfAborted()
     await new Promise((resolve,reject)=>{
-      child=spawn(binary,args,{cwd,env,windowsHide:true,stdio:method?['pipe','pipe','ignore']:'ignore',
+      // Share the system keyring with probes without importing the user's Vibe profile.
+      const loginEnv=id==='mistral'?{...env,VIBE_HOME:cwd,VIBE_TOKEN_STORE:'keyring'}:env
+      child=spawn(binary,args,{cwd,env:loginEnv,windowsHide:true,stdio:method?['pipe','pipe','ignore']:'ignore',
         signal,killSignal:'SIGKILL'})
       activeProcesses.add(child)
       let done=false,seq=0,buffer='',size=0

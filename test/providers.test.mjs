@@ -139,3 +139,67 @@ console.log(name==='codex'?JSON.stringify({type:'item.completed',item:{type:'age
     assert.ok(data.args.includes(({openai:'read-only',claude:'--restricted',mistral:'--disabled-tools',gemini:'--stdin'})[id]))
   }
 })
+
+test('Une ligne invalide ne masque pas un modèle local et un nom vide ne suffit pas', async t => {
+  environment(t, {OSCAR_LLAMAMODEL:' '})
+  const calls = stub(t, ({url}) => url.endsWith('/api/tags')
+    ? {models:[null, {name:'qwen'}, {name:'qwen'}, {name:'remote:cloud'}]}
+    : {data:[null, {id:' '}, {id:'bad\nname'}]})
+  const list = await providers()
+  const local = id => list.find(p => p.id === id).modes[0]
+  assert.deepEqual(local('ollama').models, ['qwen'])
+  assert.equal(local('lmstudio').ready, false)
+  assert.equal(local('oscar').ready, false)
+  await assert.rejects(ask({...input,id:'lmstudio',mode:'local'}), /Aucun modèle local/)
+  assert.ok(calls.every(c => c.method === 'GET'))
+})
+
+test('Un échec de flux, une réponse partielle ou sans texte ne valident pas la connexion', async t => {
+  environment(t,{OPENAI_API_KEY:'test', GEMINI_API_KEY:'test'})
+  const replies = [
+    new Response(new ReadableStream({start(c) {c.error(Error('diagnostic-interne'))}})),
+    {status:'failed',output:[{type:'message',content:[{type:'output_text',text:'incomplet'}]}]},
+    {output:[null,{type:'message',content:[null,{type:'output_text',text:'   '}]}]},
+    {steps:{}},
+    {models:[{name:'test-model'}]}, {message:{content:'incomplet'},done:false},
+    {models:[{name:'test-model'}]}, {message:{content:' '},done:true}
+  ]
+  stub(t, () => replies.shift())
+  const openai = () => ask({...input,id:'openai'})
+  const ollama = () => ask({...input,id:'ollama',mode:'local'})
+  await assert.rejects(openai(), {message:'OpenAI · réponse du service invalide.'})
+  await assert.rejects(openai(), /réponse du service invalide/)
+  await assert.rejects(openai(), /aucune réponse textuelle/)
+  await assert.rejects(ask({...input,id:'gemini'}), /aucune réponse textuelle/)
+  await assert.rejects(ollama(), /réponse du service invalide/)
+  await assert.rejects(ollama(), /aucune réponse textuelle/)
+  assert.equal(replies.length,0)
+})
+
+test('Le délai de requête et l’annulation par l’utilisateur restent distincts', async t => {
+  environment(t,{OPENAI_API_KEY:'test'})
+  const timer = new AbortController()
+  const cancel = new AbortController()
+  t.mock.method(AbortSignal, 'timeout', () => timer.signal)
+  const calls = stub(t, () => {
+    if (calls.length === 1) cancel.abort()
+    else timer.abort()
+    throw Error('diagnostic-interne')
+  })
+  await assert.rejects(ask({...input,id:'openai',signal:cancel.signal}), {name:'AbortError'})
+  await assert.rejects(ask({...input,id:'openai'}), /délai de quatre minutes dépassé/)
+})
+
+test('Un client simulé muet ou en échec après un texte partiel ne valide pas le compte', {skip: process.platform === 'win32'}, async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'oscar-provider-tests-'))
+  t.after(() => rm(dir, {recursive:true,force:true}))
+  await writeFile(join(dir,'codex'), `#!/usr/bin/env node
+console.log(JSON.stringify({type:'item.completed',item:{type:'agent_message',text:'partiel'}}))
+console.log(JSON.stringify({type:'turn.failed',error:{message:'diagnostic-interne'}}))
+`, {mode:0o700})
+  await writeFile(join(dir,'claude'), '#!/usr/bin/env node\nconsole.log(" ")\n', {mode:0o700})
+  environment(t, {PATH:dir + delimiter + process.env.PATH})
+  await assert.rejects(ask({...input,id:'openai',mode:'cli'}), error =>
+    /connexion non vérifiée/.test(error.message) && !error.message.includes('diagnostic-interne'))
+  await assert.rejects(ask({...input,id:'claude',mode:'account'}), /aucune réponse textuelle/)
+})

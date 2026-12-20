@@ -79,8 +79,8 @@ function cards(list){
 }
 const ready=a=>a.modes.some(m=>m.ready&&m.id!=='relay')
 function accountSummary(){
-  const clients=ai.filter(a=>accountOf(a)?.ready)
-  const verified=clients.filter(a=>{const m=accountOf(a);return tested.has([a.id,m.id,m.defaultModel].join('|'))})
+  const clients=quickTargets()
+  const verified=clients.filter(({a,m,entry})=>tested.has([a.id,m.id,entry.model].join('|')))
   if(verified.length)return L('Connexions vérifiées','Verified connections','Geverifieerde verbindingen')+' · '+verified.length
   if(clients.length)return L('Agents détectés','Agents detected','Gevonden agenten')+' · '+clients.length
   return L('Configurer mes IA','Set up AI services','AI instellen')
@@ -122,20 +122,21 @@ function createForm(existing=false){
   $(existing?'#root':'#name').focus()
 }
 function teamPage(){
-  const connected=ai.filter(a=>accountOf(a)?.ready)
+  const connected=quickTargets()
   const desktop=ai.filter(a=>a.desktop&&accountOf(a))
   return heading('Connexions IA',L('Tout le travail se fait dans Oscar. Teste les agents détectés ou choisis une API.','All work happens in Oscar. Test the agents found or select an API.','Alles gebeurt in Oscar. Test de gevonden agenten of kies een API.'),btn('refresh','Actualiser','refresh')+btn('agents',L('Composer mon équipe','Build my team','Team samenstellen'),'team','primary'))+
   quickOffer()+
   (desktop.length?'<div class="notice row wrap">'+avatars(desktop)+'<div class="grow"><b>'+L('Applications détectées','Apps detected','Gevonden apps')+' · '+desktop.length+'</b><small>'+desktop.map(a=>e(a.desktopName||a.name)).join(' · ')+'</small></div><b>'+L('Agents détectés','Agents detected','Gevonden agenten')+' · '+connected.length+'</b></div>':'')+
   '<div class="catalog">'+[...ai].sort((a,b)=>Number(!!accountOf(b)?.ready)-Number(!!accountOf(a)?.ready)||Number(b.desktop)-Number(a.desktop)).map(a=>{
     const account=accountOf(a), current=chooseMode(a)
-    const verified=tested.has([a.id,current.id,current.defaultModel].join('|'))
+    const target=quickTarget(a)
+    const verified=current.ready&&tested.has([a.id,current.id,target?.entry.model||current.defaultModel].join('|'))
     const text=current.account?(current.ready?
       L('Les réponses arrivent dans Oscar avec la connexion de cet agent.','Replies arrive in Oscar through this agent’s sign-in.','Antwoorden komen in Oscar via de aanmelding van deze agent.'):
       L('Le connecteur doit être installé séparément.','Install the client separately.','Installeer de client afzonderlijk.')):tr(current.detail)
     return '<article class="panel"><div class="row">'+avatar(a.id)+'<h3 class="grow">'+e(providerName(a))+'</h3>'+(a.desktop?badge('App détectée'):'')+'</div>'+
     '<div class="mode"><b><i class="dot '+(verified?'':'off')+'"></i>'+e(modeName(current))+'</b><small>'+e(text)+'</small></div>'+
-    (account&&current.account&&current.ready?'<small>'+e(verified?L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd'):clientLabel(account))+'</small>':'')+
+    (verified?'<small>'+L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd')+'</small>':account&&current.account&&current.ready?'<small>'+e(clientLabel(account))+'</small>':'')+
     '<footer class="wrap">'+btn('connect',L('Configurer','Set up','Instellen'),'','primary',a.id)+(a.keyEnv&&(keyring.ids.includes(a.id)||a.modes.some(m=>m.id==='api'&&m.ready))?btn('key','Clé','key','',a.id):'')+(a.id==='oscar'?btn('page','Moteur local','cpu','','engine'):'')+(ready(a)?btn('probe','Tester','activity','quiet',a.id):'')+'</footer></article>'
   }).join('')+'</div>'
 }
@@ -143,14 +144,19 @@ function chooseMode(a,t){
   const modes=connectionModes(a)
   return modes.find(m=>m.id===t?.mode)||modes.find(m=>m.ready)||modes[0]
 }
-function agentConfig(a,t,check=true){
+function modeDetail(a,m,model){
+  if(m.ready&&tested.has([a.id,m.id,model].join('|')))return L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd')
+  if(m.account)return m.installed?L('Agent dans Oscar · compte à vérifier','Agent in Oscar · check sign-in','Agent in Oscar · aanmelding controleren'):clientLabel(m)
+  return tr(m.detail)
+}
+function agentConfig(a,t,check=true,selected=!!t){
   const modes=connectionModes(a)
   const m=chooseMode(a,t),name=t?.mode===m.id?t.model:m.defaultModel
   const options=m.models.map(v=>'<option value="'+e(v)+'" '+(name===v?'selected':'')+'>'+e(v)+'</option>').join('')
-  const detail=m.account?(m.installed?L('Agent dans Oscar · compte à vérifier','Agent in Oscar · check sign-in','Agent in Oscar · aanmelding controleren'):clientLabel(m)):tr(m.detail)
-  return '<div class="agentconfig" data-id="'+a.id+'"><div class="row">'+(check?'<input type="checkbox" aria-label="'+e(a.name)+'" '+(t?'checked':'')+'>':'')+avatar(a.id)+'<b class="grow">'+e(providerName(a))+'</b>'+
+  const detail=modeDetail(a,m,name)
+  return '<div class="agentconfig" data-id="'+a.id+'"><div class="row">'+(check?'<input type="checkbox" aria-label="'+e(a.name)+'" '+(selected?'checked':'')+'>':'')+avatar(a.id)+'<b class="grow">'+e(providerName(a))+'</b>'+
     '<select aria-label="Connexion" class="protocol">'+modes.map(x=>'<option value="'+x.id+'" '+(m===x?'selected':'')+'>'+e(modeName(x))+'</option>').join('')+'</select>'+
-    (m.id==='local'?'<select class="model" aria-label="Modèle">'+(options||'<option value="">Aucun modèle</option>')+'</select>':m.account&&m.models.length===1?'<input class="model" type="hidden" value="'+e(name)+'">':'<input class="model" aria-label="Modèle" value="'+e(name)+'" list="models-'+a.id+'"><datalist id="models-'+a.id+'">'+options+'</datalist>')+'</div><small><i class="dot '+(m.ready?'':'off')+'"></i>'+e(detail)+'</small></div>'
+    (m.id==='local'?'<select class="model" aria-label="Modèle">'+(options||'<option value="">Aucun modèle</option>')+'</select>':m.account&&m.models.length===1?'<input class="model" type="hidden" value="'+e(name)+'">':'<input class="model" aria-label="Modèle" value="'+e(name)+'" list="models-'+a.id+'"><datalist id="models-'+a.id+'">'+options+'</datalist>')+'</div><small><i class="dot '+(m.ready?'':'off')+'"></i><span class="mode-detail">'+e(detail)+'</span></small></div>'
 }
 function readTeam(){
   return all('.agentconfig').filter(x=>!x.querySelector('[type=checkbox]')||x.querySelector('[type=checkbox]').checked).map(x=>({id:x.dataset.id,mode:x.querySelector('.protocol').value,model:x.querySelector('.model').value.trim()}))
@@ -366,9 +372,13 @@ async function act(a,v){
     }
     case 'probe':return modal('Tester '+agent(v).name,agentConfig(agent(v),null,false)+'<p>Un court message de test sera envoyé au modèle sélectionné. Des frais peuvent s’appliquer.</p>',btn('doProbe','Envoyer le test','activity','primary'))
     case 'doProbe':{
-      const entry=readTeam()[0],result=await rpc('probe',{agent:entry})
-      tested.add([entry.id,entry.mode,entry.model].join('|'))
-      if(page==='team')render()
+      const entry=readTeam()[0],tag=[entry.id,entry.mode,entry.model].join('|')
+      tested.delete(tag)
+      let result
+      try{
+        result=await rpc('probe',{agent:entry,lang:language})
+        tested.add(tag)
+      }finally{if(page==='team')render()}
       return modal('Réponse reçue','<p>'+e(result)+'</p>',btn('close','Terminé'))
     }
     case 'configure':return configure()
@@ -452,10 +462,15 @@ document.addEventListener('change',ev=>{
     if(other.value===el.value)other.value=[...other.options].find(o=>o.value!==el.value).value
   }
   if(el.id==='session'){idx=+el.value;tab='log';render()}
+  if(el.classList.contains('model')&&el.closest('.agentconfig')){
+    const row=el.closest('.agentconfig'),a=agent(row.dataset.id)
+    const m=a.modes.find(x=>x.id===row.querySelector('.protocol').value)
+    row.querySelector('.mode-detail').textContent=modeDetail(a,m,el.value.trim())
+  }
   if(el.classList.contains('protocol')){
     const row=el.closest('.agentconfig'),a=agent(row.dataset.id),m=a.modes.find(x=>x.id===el.value)
     const check=row.querySelector('input[type=checkbox]')
-    row.outerHTML=agentConfig(a,{mode:m.id,model:m.defaultModel},!!check)
+    row.outerHTML=agentConfig(a,{mode:m.id,model:m.defaultModel},!!check,!!check?.checked)
   }
 })
 window.addEventListener('resize',()=>{if(page==='home'){drawArt($('#orb'),'orb');drawArt($('#hills'),'hills')}})

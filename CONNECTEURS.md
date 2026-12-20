@@ -2,7 +2,7 @@
 
 ## Connecter mes IA
 
-Sur l’accueil, clique sur **Connecter mes IA**. Oscar envoie un court test à chaque client compatible détecté, sans transmettre le contenu du projet. Les clients qui répondent rejoignent ton équipe par défaut, dans la limite de six IA. Tes projets existants et tes choix d’API sont conservés. Les tests peuvent consommer du quota.
+Sur l’accueil, clique sur **Connecter mes IA**. Oscar envoie un court test à chaque client compatible détecté, sans transmettre le contenu du projet. Oscar teste aussi un modèle par moteur local disponible. Il annonce les modèles susceptibles d’être chargés en mémoire avant le test. Les clients qui répondent rejoignent ton équipe par défaut, dans la limite de six IA. Tes projets existants et tes choix d’API sont conservés. Les tests peuvent consommer du quota.
 
 Si un bouton **Se connecter** apparaît, clique dessus et valide la demande du fournisseur. Oscar reteste uniquement cette connexion. Une application de discussion installée ne donne pas forcément accès à son compte depuis Oscar. Ouvre **Connexions IA** pour voir quel client est requis. Pour Mistral, Oscar propose aussi d’installer Vibe ACP sur macOS ou Linux si `uv` est disponible.
 

@@ -31,6 +31,7 @@ const args=process.argv.slice(2).join(' ')
 if(['login','auth login'].includes(args))process.exit(0)
 if(!['acp',''].includes(args))process.exit(1)
 const method=args==='acp'?'oauth-personal':'browser-auth'
+if(method==='browser-auth'&&(require('node:fs').realpathSync(process.env.VIBE_HOME)!==process.cwd()||process.env.VIBE_TOKEN_STORE!=='keyring'))process.exit(1)
 require('node:readline').createInterface({input:process.stdin}).on('line',line=>{
  const p=JSON.parse(line)
  if(p.id===1&&p.method==='initialize')console.log(JSON.stringify({id:1,jsonrpc:'2.0',result:{protocolVersion:1,authMethods:[{id:method}]}}))

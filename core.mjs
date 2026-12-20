@@ -46,7 +46,20 @@ function exportFiles(project,session){
 export function application({home=os.homedir(),providers,ask,run,engine,pick}){
   const config=path.join(home,'.oscar-ia'), index=path.join(config,'projects.json'), base=path.join(home,'Oscar IA')
   const settingsPath=path.join(config,'preferences.json')
-  const prefs=()=>fs.existsSync(settingsPath)?read(settingsPath):{}
+  function prefs(recover=false){
+    if(!fs.existsSync(settingsPath))return {}
+    try{
+      const settings=read(settingsPath)
+      if(!settings || typeof settings!=='object' || Array.isArray(settings))throw new SyntaxError('Préférences illisibles.')
+      return settings
+    }catch(error){
+      // Only a broken preferences file is recoverable here. Never replace
+      // project data, follow links, or hide I/O failures.
+      if(!recover || !(error instanceof SyntaxError))throw error
+      fs.renameSync(settingsPath,settingsPath+'.corrupt-'+uid())
+      return {}
+    }
+  }
   const roots=()=>fs.existsSync(index)?read(index):[]
   const dataPath=root=>path.join(root,'.oscar-ia','project.json')
   let live=null
@@ -124,6 +137,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
   }
   function launch(p,previousId,budget,manual=false){
     check(!live,'Une autre mission est en cours.')
+    const language=prefs().lang||'fr'
     const notes=p.notes.filter(n=>n.shared).map(n=>n.title+'\n'+n.body).join('\n\n')
     check(notes.length<=4000,'Réduis les notes partagées à 4 000 caractères.')
     const s={id:uid(),date:now(),brief:p.brief,team:p.team,events:[],tasks:[],files:[],status:'running'}
@@ -151,7 +165,6 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
       if(e.files)s.files=e.files
       save(p)
     }
-    const language=prefs().lang||'fr'
     const approvePlan=manual&&!p.demo ? tasks=>new Promise((resolve,reject)=>{
       cancel.signal.throwIfAborted()
       const abort=()=>reject(Error('Validation annulée.'))
@@ -165,6 +178,8 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
       emit({type:'log',agent:'oscar-system',message:'Plan en attente de validation.'})
     }):undefined
     const dispatch=req=>{
+      cancel.signal.throwIfAborted()
+      cancel.signal.throwIfAborted()
       if(s.singleModel&&req.id==='local-review')req={...req,id:p.team[0].id}
       if(language==='en'||language==='nl'){
         const target=language==='en'?'anglais':'néerlandais'
@@ -194,11 +209,29 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
     }).catch(e=>{
       s.status=cancel.signal.aborted?'stopped':'error'
       s.summary=cancel.signal.aborted?'Mission arrêtée.':String(e.message||e).slice(0,600)
-    }).finally(()=>{live=null;try{save(p)}catch(e){console.error(e.message)}})
+    }).finally(()=>{
+      // A late response from a cancelled mission must never overwrite a restart.
+      if(live?.cancel!==cancel)return
+      live=null
+      try{save(p)}catch(e){console.error(e.message)}
+    })
+  }
+  function stopMission(){
+    if(!live)return true
+    const {p,cancel}=live
+    cancel.abort()
+    live=null
+    const session=p.sessions[0]
+    session.status='stopped'
+    session.summary='Mission arrêtée.'
+    save(p)
+    return true
   }
   return async function handle(action,d={}){
     switch(action){
-      case 'shutdown': live?.cancel.abort();return true
+      case 'shutdown':
+        // A removed project drive must not prevent runtime cleanup on exit.
+        try{return stopMission()}catch(error){console.error(error.message);return false}
       case 'probe':case 'pilotPlan':case 'advice':{
         check(!live,'Attends la fin de la mission.')
         const [agent]=await team([d.agent],true,true)
@@ -212,7 +245,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
           return reply.slice(0,1200)
         }
         if(action==='probe'){
-          const response=await ask({...agent,signal:AbortSignal.timeout(45000),prompt:'Réponds en '+lang+' avec la traduction de « Oscar IA est connecté. » sans aucun autre texte.'})
+          const response=await ask({...agent,signal:AbortSignal.timeout(agent.mode==='local'?90000:45000),prompt:'Réponds en '+lang+' avec la traduction de « Oscar IA est connecté. » sans aucun autre texte.'})
           return text(response,10000).slice(0,500)
         }
         const goal=text(d.goal,1600),snapshot=text(d.snapshot,16000)
@@ -231,7 +264,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         return {kind,index,text:kind==='click'?'':value,reason:msg}
       }
       case 'init':{
-        const settings=prefs()
+        const settings=prefs(true)
         return {projects:list(),base:settings.folder||base,settings,sample,live:live?.p.id||null}
       }
       case 'settings':{
@@ -265,7 +298,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         else await engine.stopModel()
         return true
       case 'create':return create(d)
-      case 'cancel':check(live && live.p.id===d.id,'Aucune mission en cours.');live.cancel.abort();return true
+      case 'cancel':check(live && live.p.id===d.id,'Aucune mission en cours.');return stopMission()
     }
     let p=get(d.id)
     if(action==='get')return {...p,request:live?.p.id===p.id?live.request:null}

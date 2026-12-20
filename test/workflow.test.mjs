@@ -47,6 +47,26 @@ test('après deux corrections infructueuses, la tâche est bloquée et aucun fic
   assert.equal(calls.length,10)
 })
 
+test('des commentaires absents ou longs ne bloquent pas les notes valides et les fichiers restent intacts',async () => {
+  const long='a'.repeat(238)+'🟣'+' texte'.repeat(50)
+  const {calls,events,result,last}=await scenario([
+    plan, {...bid(4,9),note:long}, {offers:bid(10,10).offers}, {...bid(0,0),note:''},
+    {...draft(),summary:long}, ok
+  ])
+  assert.equal(result.approved,true)
+  assert.equal(calls.length,6)
+  assert.equal(calls[4].id,'beta')
+  assert.equal(calls[5].id,'alpha')
+  assert.deepEqual(last.files,draft().files)
+  assert.ok(events.some(e=>e.message.includes('… Production')))
+  assert.ok(events.every(e=>e.message.isWellFormed()&&!e.message.includes('undefined')))
+})
+test('les notes incohérentes et les décisions sans justification restent refusées',async()=>{
+  await assert.rejects(scenario([plan,bid(20,1)]),/Scores/)
+  const {result,last}=await scenario([...init,draft(),{approved:true,feedback:''}])
+  assert.equal(result.approved,false)
+  assert.equal(last.files.length,0)
+})
 test('un verdict ambigu ne vaut pas validation',async () => {
   const {result,last} = await scenario([...init,draft(),{approved:'true',feedback:'ok'}])
   assert.equal(result.approved,false)

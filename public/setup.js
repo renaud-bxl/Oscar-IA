@@ -33,16 +33,37 @@ function accountInfo(a,m){
       : L('Pour travailler directement dans Oscar, installe ce client officiel et connecte ton compte.','To work directly in Oscar, install this official client and sign in.','Installeer deze officiële client en meld je aan om rechtstreeks in Oscar te werken.')
   return '<div class="agentInfo"><small>'+found+'</small><b>'+icon(m.installed?'check':'help',17)+e(m.name)+' · '+(m.installed?L('installé','installed','geïnstalleerd'):L('à installer','install required','installeren'))+'</b><p>'+detail+'</p></div>'
 }
+// One target per provider. An available API or a desktop icon never qualifies
+// on its own. Local models must already be in the running engine's inventory.
+function quickTarget(a){
+  const account=accountOf(a)
+  const m=account?.ready?account:a.modes.find(x=>x.id==='local'&&x.ready)
+  if(!m)return
+  const valid=model=>typeof model==='string'&&model.length<=180&&model.trim()===model&&
+    !!model&&!/^-|[\x00-\x1f]/.test(model)&&m.models?.includes(model)
+  const preferred=base.settings?.defaults?.find(t=>t.id===a.id&&t.mode===m.id)?.model
+  const model=valid(preferred)?preferred:m.defaultModel
+  if(!valid(model))return
+  return {a,m,entry:{id:a.id,mode:m.id,model}}
+}
+function quickTargets(){
+  return ai.map(quickTarget).filter(Boolean)
+}
 function accountCandidates(s){
   // Never silently change a selected API, model or existing connection.
-  return ai.filter(a=>accountOf(a)?.ready&&!s.team.some(t=>t.id===a.id))
+  return quickTargets().filter(({a})=>!s.team.some(t=>t.id===a.id)).slice(0,Math.max(0,6-s.team.length))
+}
+function localTestNote(targets){
+  const names=targets.filter(({m})=>m.id==='local').map(({a,entry})=>a.name+' · '+entry.model)
+  if(!names.length)return ''
+  return '<small>'+L('Le test peut charger ces modèles locaux','The test may load these local models','De test kan deze lokale modellen laden')+' — '+e(names.join(', '))+'</small>'
 }
 function connectionStatus(a,chosen,s){
   if(chosen)return !available(chosen)?L('Reconnecter','Reconnect','Opnieuw verbinden'):
     (a.modes.find(x=>x.id===chosen.mode)?.account?accountOf(a).name:chosen.model)
-  const m=accountOf(a)
-  if(m?.ready&&tested.has([a.id,m.id,m.defaultModel].join('|')))return L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd')
-  if(s.failed?.has(a.id))return L('Connexion à vérifier','Check sign-in','Aanmelding nakijken')
+  const m=accountOf(a),target=quickTarget(a)
+  if(target&&tested.has([a.id,target.m.id,target.entry.model].join('|')))return L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd')
+  if(s.failed?.has(a.id))return target?.m.id==='local'?L('Modèle à vérifier','Check local model','Controleer lokaal model'):L('Connexion à vérifier','Check sign-in','Aanmelding nakijken')
   if(m?.ready)return m.name+' · '+L('à tester','test','testen')
   if(ready(a))return L('Détecté · tester','Detected · test','Gevonden · testen')
   if(m&&a.desktop)return clientLabel(m)
@@ -78,17 +99,16 @@ function setupScreen(){
     footer=back+next(L('Choisir mes IA','Choose AI services','AI-diensten kiezen'))
   }else if(!s.id){
     const missing=s.team.filter(t=>!available(t))
-    const local=ai.find(a=>a.modes.some(m=>m.id==='local'&&m.ready))
     const candidates=accountCandidates(s)
-    const free=Math.max(0,6-s.team.length)
+    const local=candidates.find(({m})=>m.id==='local')?.a
     const desktop=ai.filter(a=>a.desktop&&accountOf(a))
     const detected=desktop.map(a=>a.desktopName||a.name).join(' · ')
-    const count=Math.min(free,candidates.length)
+    const count=candidates.length
     body='<h2>'+(s.projectId?e(p.name):L('Compose ton équipe par défaut','Build your default team','Stel je standaardteam samen'))+'</h2><p>'+L('Choisis deux IA pour la relecture ou un seul modèle local. Oscar coordonne les échanges dans le projet.','Choose two AI services for review or one local model. Oscar coordinates the conversation inside the project.','Kies twee AI-diensten voor controle of één lokaal model. Oscar coördineert alle gesprekken in het project.')+'</p>'+
       (missing.length?'<div class="notice">'+L('À reconnecter','Reconnect','Opnieuw verbinden')+' · '+missing.map(t=>e(agent(t.id)?.name||t.id)).join(', ')+'</div>':'')+
       (desktop.length||count?'<div class="agentInfo">'+
         (detected?'<small>'+L('Applications détectées','Apps detected','Gevonden apps')+' · '+e(detected)+'</small>':'')+
-        (count?'<div class="row spread wrap"><b>'+L('Sans clé à saisir','No key to enter','Geen sleutel invoeren')+'</b>'+w('testAccounts',L('Tester et ajouter','Test and add','Testen en toevoegen')+' ('+count+')','primary')+'</div><small>'+e(candidates.slice(0,count).map(a=>accountOf(a).name).join(' · '))+'</small><small>'+L('Un message de test par agent, sans données de projet. Frais ou quotas possibles. Seuls les agents qui répondent seront ajoutés.','One test per agent, with no project data. Quotas or charges may apply. Only agents that respond will be added.','Eén test per agent, zonder projectgegevens. Kosten of quota kunnen gelden. Alleen agenten die antwoorden worden toegevoegd.')+'</small>':'')+
+        (count?'<div class="row spread wrap"><b>'+L('Sans clé à saisir','No key to enter','Geen sleutel invoeren')+'</b>'+w('testAccounts',L('Tester et ajouter','Test and add','Testen en toevoegen')+' ('+count+')','primary')+'</div><small>'+e(candidates.map(({a,m})=>m.account?m.name:a.name).join(' · '))+'</small>'+localTestNote(candidates)+'<small>'+L('Un message de test par agent, sans données de projet. Frais ou quotas possibles. Seuls les agents qui répondent seront ajoutés.','One test per agent, with no project data. Quotas or charges may apply. Only agents that respond will be added.','Eén test per agent, zonder projectgegevens. Kosten of quota kunnen gelden. Alleen agenten die antwoorden worden toegevoegd.')+'</small>':'')+
         '<div id="setResult" role="status">'+e(s.report||'')+'</div></div>':'')+
       (!s.team.length&&local?w('choose',icon('cpu')+L('Utiliser un modèle déjà disponible','Use an available local model','Een beschikbaar lokaal model gebruiken')+' · '+e(local.name),'',local.id):'')+
       '<div class="setGrid">'+[...ai].sort((a,b)=>Number(!!accountOf(b)?.ready)-Number(!!accountOf(a)?.ready)||Number(b.desktop)-Number(a.desktop)).map(a=>{
@@ -162,22 +182,22 @@ async function setupAct(key,arg,button){
   if(key==='next'){if(s.step===2){s.folder=$('#setupRoot').value.trim();if(!s.folder)throw Error(L('Choisis un dossier.','Choose a folder.','Kies een map.'))}s.step++;return go()}
   if(key==='browse'){const v=await rpc('folder');if(v&&$('#setupRoot'))$('#setupRoot').value=v;return}
   if(key==='testAccounts'){
-    const selected=accountCandidates(s).slice(0,6-s.team.length)
-    const added=[],failed=[]
+    const selected=accountCandidates(s)
+    const added=[],failed=[],localFailed=[]
     s.failed=new Set()
-    for(const a of selected){
+    for(const {a,m,entry} of selected){
       if(!dialog.open||setup!==s)return
-      const m=accountOf(a),entry={id:a.id,mode:m.id,model:m.defaultModel}
+      const tag=[a.id,m.id,entry.model].join('|')
       const status=$('#setResult')
-      if(status)status.textContent=L('Test en cours','Testing','Testen')+' · '+m.name+'…'
+      if(status)status.textContent=L('Test en cours','Testing','Testen')+' · '+(m.account?m.name:a.name)+'…'
       try{
         await rpc('probe',{agent:entry,lang:s.lang})
         if(!dialog.open||setup!==s)return
-        tested.add([a.id,m.id,m.defaultModel].join('|'))
+        tested.add(tag)
         s.team.push(entry);added.push(a.name)
-      }catch{tested.delete([a.id,m.id,m.defaultModel].join('|'));failed.push(a.name);s.failed.add(a.id)}
+      }catch{tested.delete(tag);(m.account?failed:localFailed).push(a.name);s.failed.add(a.id)}
     }
-    s.report=[added.length?L('Ajoutés','Added','Toegevoegd')+' · '+added.join(', '):'',failed.length?L('Compte à vérifier','Check sign-in','Aanmelding nakijken')+' · '+failed.join(', '):''].filter(Boolean).join('\n')
+    s.report=[added.length?L('Ajoutés','Added','Toegevoegd')+' · '+added.join(', '):'',failed.length?L('Compte à vérifier','Check sign-in','Aanmelding nakijken')+' · '+failed.join(', '):'',localFailed.length?L('Modèle local à vérifier','Check local model','Controleer lokaal model')+' · '+localFailed.join(', '):''].filter(Boolean).join('\n')
     if(dialog.open&&setup===s)go()
     return
   }
@@ -280,7 +300,7 @@ document.addEventListener('click',async ev=>{
   b.disabled=true
   try{await setupAct(b.dataset.w,b.dataset.arg,b)}catch(err){
     const field=$('#setResult')
-    if(field)field.textContent=tr(err.message||String(err))
+    if(field)field.textContent=quickError(setup?.id,err.message||String(err))
     else error(err)
   }finally{
     if(b.isConnected&&['test','add','testAccounts','authorize'].includes(b.dataset.w))for(const node of all('[data-w],#wizardKey,#remember,#wizardModel'))node.disabled=false
@@ -291,14 +311,14 @@ document.addEventListener('click',async ev=>{
 // Only an explicit click runs probes. The project, prompts and notes do not
 // enter this flow. Keep existing API/local choices and save verified agents only.
 function quickOffer(){
-  const count=ai.filter(a=>accountOf(a)?.ready).length
+  const targets=quickTargets(),count=targets.length
   if(!count||base.live)return ''
   return '<div class="quickAgents row wrap"><div class="grow"><b>'+
     L('Agents détectés','Agents detected','Gevonden agenten')+' · '+count+'</b><small>'+
-    L('Un test par agent, sans données du projet. Les agents qui répondent rejoignent ton équipe par défaut. Frais ou quotas possibles.',
-      'One test per agent, without project data. Agents that reply join your default team. Quotas or charges may apply.',
-      'Eén test per agent, zonder projectgegevens. Agenten die antwoorden komen in je standaardteam. Kosten of quota kunnen gelden.')+
-    '</small></div>'+btn('quickConnect',L('Connecter mes IA','Connect my AI agents','Mijn AI verbinden'),'activity','primary')+'</div>'
+    L('Un test par agent, sans données du projet. Oscar complète ton équipe par défaut jusqu’à six IA. Frais ou quotas possibles.',
+      'One test per agent, without project data. Oscar fills your default team with up to six AI services. Quotas or charges may apply.',
+      'Eén test per agent, zonder projectgegevens. Oscar vult je standaardteam aan tot zes AI-diensten. Kosten of quota kunnen gelden.')+
+    '</small>'+localTestNote(targets)+'</div>'+btn('quickConnect',L('Connecter mes IA','Connect my AI agents','Mijn AI verbinden'),'activity','primary')+'</div>'
 }
 
 function canSignIn(id){
@@ -307,25 +327,37 @@ function canSignIn(id){
 function signInHint(){
   return L('Valide la connexion chez le fournisseur. Oscar relancera un test à ton retour.','Approve sign-in with the provider. Oscar will retest on your return.','Bevestig je aanmelding bij de aanbieder. Oscar test daarna opnieuw.')
 }
+function quickError(id,message){
+  if(canSignIn(id)&&id==='claude'&&/vérifie ton compte/i.test(message)){
+    return L('Clique sur « Se connecter ». Si le test échoue encore, vérifie que Claude Code est à jour.',
+      'Click “Sign in”. If the test still fails, check that Claude Code is up to date.',
+      'Klik op ‘Aanmelden’. Mislukt de test opnieuw, controleer dan of Claude Code bijgewerkt is.')
+  }
+  if(canSignIn(id)&&['gemini','mistral'].includes(id)&&/connecte ton compte/i.test(message)){
+    return L('Clique sur « Se connecter ». Après validation, Oscar relancera le test automatiquement.',
+      'Click “Sign in”. Oscar will retest automatically after you approve.',
+      'Klik op ‘Aanmelden’. Na je bevestiging test Oscar automatisch opnieuw.')
+  }
+  return tr(message||L('Connexion à vérifier','Check connection','Controleer de verbinding'))
+}
 async function quickConnect(){
   if(base.live)return message(L('Attends la fin de la mission.','Wait for the mission to finish.','Wacht tot de opdracht is voltooid.'))
-  const targets=ai.filter(a=>accountOf(a)?.ready)
+  const targets=quickTargets()
   if(!targets.length)return wizard(null,null,3)
   const working=L('Test en cours…','Testing…','Testen…')
   const good=L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd')
   modal(L('Connecter mes IA','Connect my AI agents','Mijn AI verbinden'),
-    '<div class="agentResults" translate="no">'+targets.map(a=>
-      '<div class="row">'+avatar(a.id)+'<div class="grow"><b>'+e(providerName(a))+'</b><small id="check-'+a.id+'" role="status">'+working+'</small></div>'+
+    '<div class="agentResults" translate="no">'+targets.map(({a,m,entry})=>
+      '<div class="row">'+avatar(a.id)+'<div class="grow"><b>'+e(providerName(a)+(m.id==='local'?' · '+entry.model:''))+'</b><small id="check-'+a.id+'" role="status">'+working+'</small></div>'+
       (canSignIn(a.id)?'<button type="button" class="signIn" id="auth-'+a.id+'" hidden>'+L('Se connecter','Sign in','Aanmelden')+'</button>':'')+'</div>'
     ).join('')+'<p id="quickReport" role="status">'+L('Garde cette fenêtre ouverte pour enregistrer les résultats.','Keep this window open to save the results.','Laat dit venster open om de resultaten op te slaan.')+'</p></div>',
     btn('close',L('Fermer','Close','Sluiten'),'','quiet'),'setupModal')
   const report=$('#quickReport'), lang=language
   const here=()=>dialog.open&&report.isConnected&&report===$('#quickReport')
   const entries=new Map(),added=new Set()
-  async function check(a){
-    const m=accountOf(a),label=$('#check-'+a.id)
-    const entry={id:a.id,mode:m.id,model:m.defaultModel}
-    const tag=[a.id,m.id,m.defaultModel].join('|')
+  async function check({a,m,entry}){
+    const label=$('#check-'+a.id)
+    const tag=[a.id,m.id,entry.model].join('|')
     tested.delete(tag)
     label.textContent=working
     try{
@@ -335,7 +367,7 @@ async function quickConnect(){
       label.className='verifiedAgent'
       entries.set(a.id,entry)
     }catch(error){
-      label.textContent=tr(error.message||L('Connexion à vérifier','Check sign-in','Aanmelding nakijken'))
+      label.textContent=quickError(a.id,error.message)
       label.className='failedAgent'
     }
   }
@@ -343,7 +375,7 @@ async function quickConnect(){
     if(!here())return
     const team=structuredClone(base.settings?.defaults||[])
     const before=added.size
-    for(const a of targets){
+    for(const {a} of targets){
       const entry=entries.get(a.id)
       if(!entry)continue
       const i=team.findIndex(t=>t.id===entry.id)
@@ -363,12 +395,20 @@ async function quickConnect(){
       L('Ajouts à ton équipe','Added to your team','Toegevoegd aan je team')+' · '+added.size+
       (entries.size>added.size?' · '+L('Tes choix existants sont conservés.','Existing choices are preserved.','Je eerdere keuzes blijven behouden.'):'')
   }
-  await Promise.all(targets.map(check))
+  // Avoid starting several local model loads at once.
+  const accounts=targets.filter(({m})=>m.account).map(check)
+  for(const target of targets){
+    if(!here())break
+    if(target.m.id==='local')await check(target)
+  }
+  await Promise.all(accounts)
   if(!here())return
   await save()
   if(!here())return
   dialog.querySelector('footer').insertAdjacentHTML('beforeend',btn('agents',L('Voir mon équipe','View my team','Mijn team bekijken'),'team','primary'))
-  for(const a of targets){
+  for(const target of targets){
+    const {a}=target
+    if(!canSignIn(a.id))continue
     const button=$('#auth-'+a.id)
     if(!button||entries.has(a.id))continue
     button.hidden=false
@@ -379,11 +419,11 @@ async function quickConnect(){
       try{
         await rpc('authorizeAgent',{id:a.id})
         if(!here())return
-        await check(a)
+        await check(target)
         if(!here())return
         button.hidden=entries.has(a.id)
         await save()
-      }catch(error){label.textContent=tr(error.message)}
+      }catch(error){label.textContent=quickError(a.id,error.message)}
       finally{if(here())for(const b of all('.signIn'))b.disabled=false}
     })
   }
