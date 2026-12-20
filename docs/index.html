@@ -18,11 +18,11 @@
   <meta name="twitter:image" content="https://renaud-bxl.github.io/Oscar-IA/social.png">
   <title>Oscar IA · Shared brain and Copilot</title>
   <link rel="icon" href="logo.svg">
-  <link rel="stylesheet" href="site.css?v=brain1">
+  <link rel="stylesheet" href="site.css?v=brain2">
   <link rel="stylesheet" href="demos.css?v=1">
   <script defer src="art.js"></script>
   <script defer src="brands.js"></script>
-  <script defer src="site.js?v=brain1"></script>
+  <script defer src="site.js?v=brain2"></script>
 </head>
 <body>
   <a class="skip" href="#install" data-fr="Accéder aux téléchargements">Skip to downloads</a>
@@ -53,7 +53,7 @@
         <p class="platforms">macOS <span>·</span> Windows <span>·</span> Linux</p>
       </div>
       <div class="visual" aria-hidden="true">
-        <canvas id="mesh"></canvas>
+        <img id="mesh" src="brain.webp" width="1540" height="1000" fetchpriority="high" alt="">
         <canvas id="particles"></canvas>
       </div>
       <button class="motion" type="button" aria-pressed="false" aria-label="Pause animation" hidden>
@@ -192,7 +192,7 @@
         <article>
           <div class="step" data-icon="team">01</div>
           <h3 data-fr="Compose ton équipe">Choose your team</h3>
-          <p data-fr="Sélectionne les IA par projet. Utilise une API, un client compatible ou le transfert manuel par copier-coller.">Choose AI services for each project. Use an API, a supported client or manual copy and paste.</p>
+          <p data-fr="Teste tes agents dans Oscar et choisis ton équipe par projet. Un client compatible déjà connecté peut répondre sans clé à saisir.">Test agents in Oscar and choose your team per project. A supported client that’s already signed in can respond without asking you to enter a key.</p>
         </article>
         <article>
           <div class="step" data-icon="activity">02</div>
@@ -215,7 +215,7 @@
         </details>
         <details>
           <summary data-fr="Quelles IA puis-je connecter ?">Which AI services can I connect?</summary>
-          <p data-fr="Oscar propose des connexions à OpenAI, Claude, Gemini, Muse, Mistral et DeepSeek. Les modes disponibles varient selon le fournisseur. Les abonnements aux applications ne couvrent pas forcément les appels API.">Oscar supports OpenAI, Claude, Gemini, Muse, Mistral and DeepSeek. Connection options vary by provider. App subscriptions may not cover API calls.</p>
+          <p data-fr="Oscar propose des connexions à OpenAI, Claude, Gemini, Muse, Mistral et DeepSeek. Choisis « Dans Oscar » pour tester un agent compatible. L’application installée et le compte connecté sont vérifiés séparément. L’API reste une option avec sa propre facturation.">Oscar supports OpenAI, Claude, Gemini, Muse, Mistral and DeepSeek. Choose “In Oscar” to test a supported agent. Installation and account access are checked separately. API use is optional and may be billed separately.</p>
         </details>
         <details>
           <summary data-fr="Mes données restent-elles sur mon ordinateur ?">Does my data stay on my computer?</summary>

@@ -9,6 +9,7 @@
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body,h1,h2,h3,p {margin:0}
+main {overflow-x:clip}
 body {overflow-x:hidden;background:radial-gradient(ellipse at 70% 8%,#21163b52,transparent 37%)}
 h1,h2,h3 {font-weight:620;line-height:1.08;letter-spacing:-.044em;text-wrap:balance}
 h2 {font-size:clamp(30px,3vw,40px)}
@@ -49,8 +50,8 @@ h1 em {font-style:normal;color:var(--accent);background:linear-gradient(100deg,#
 .platforms {color:#a7a5bb;letter-spacing:.01em;font-size:13px;margin-top:17px}
 .platforms span {margin:0 7px;color:#8f80ae}
 .visual {position:absolute;width:69%;right:-8%;top:50%;transform:translateY(-51%);aspect-ratio:1.54;z-index:-1;pointer-events:none;mask-image:radial-gradient(ellipse 52% 50% at 57% 50%,#000 60%,transparent);-webkit-mask-image:radial-gradient(ellipse 52% 50% at 57% 50%,#000 60%,transparent)}
-.visual canvas {display:block;width:100%;height:100%;position:absolute;inset:0}
-#mesh {transform-origin:57% 50%;filter:hue-rotate(10deg) saturate(1.2)}
+.visual canvas,.visual img {display:block;width:100%;height:100%;position:absolute;inset:0}
+#mesh {transform-origin:57% 50%;filter:hue-rotate(9deg) saturate(1.12)}
 .moving #mesh {animation:float 13s ease-in-out infinite alternate}
 @keyframes float {0%{transform:rotate(-5deg) scale(.96)}100%{transform:rotate(6deg) scale(1.03)}}
 .motion {position:absolute;bottom:32px;right:0;border:1px solid #ffffff24;background:#14141f;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;color:#bbb6d6}

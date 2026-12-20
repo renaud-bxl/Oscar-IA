@@ -233,12 +233,12 @@ function bootPage() {
   check()
   if (guide) return
 
-  // The app's mesh is rendered once per resize. Only the small orbiting highlights move.
+  // The hero artwork is a static plot that survives canvas eviction and page restoration.
   const scene = find('.visual')
   const mesh = find('#mesh')
   const layer = find('#particles')
   const context = layer.getContext('2d')
-  if (!context || !mesh.getContext('2d')) return
+  if (!context) return
   let width, height, raf, visible = true, elapsed = 0, last = 0
   function frame() {
     const c = context, tau = Math.PI*2
@@ -268,9 +268,9 @@ function bootPage() {
     width = mesh.offsetWidth
     height = mesh.offsetHeight
     if (!width || !height) return
-    drawArt(mesh,'orb')
-    layer.width = mesh.width
-    layer.height = mesh.height
+    const ratio = Math.min(window.devicePixelRatio || 1, 2)
+    layer.width = Math.round(width * ratio)
+    layer.height = Math.round(height * ratio)
     context.setTransform(layer.width/width,0,0,layer.height/height,0,0)
     frame()
   }
@@ -293,6 +293,7 @@ function bootPage() {
   pause.addEventListener('click',()=>{running=!running;update()})
   media.addEventListener?.('change',event=>{running=!event.matches;update()})
   document.addEventListener('visibilitychange',update)
+  window.addEventListener('pageshow',()=>{resize();update()})
   if (window.IntersectionObserver) new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;update()
   }).observe(scene)
