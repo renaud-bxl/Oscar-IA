@@ -137,26 +137,73 @@ async function* manualModels() {
   for (const file of await registered().catch(() => [])) yield { file }
 }
 
+const sessionFolders=new Set()
+
+// Inspect the symlink itself without touching a sleeping volume. The native
+// picker lets the user choose the exact model folder to scan for this session.
+export async function externalModelFolder(root) {
+  if (process.env.OSCAR_MAC_DESKTOP!=='1') return null
+  const resolved=path.resolve(root)
+  if(resolved.startsWith('/Volumes/'))return resolved
+  const relative=path.relative(home,resolved)
+  if(relative.startsWith('..')||path.isAbsolute(relative))return null
+  const parts=relative.split(path.sep)
+  let base=home
+  for(let i=0;i<parts.length;i++){
+    const link=path.join(base,parts[i])
+    const info=await fs.lstat(link).catch(()=>null)
+    if(!info)return null
+    if(info.isSymbolicLink()){
+      const target=await fs.readlink(link).catch(()=>null)
+      if(!target)return null
+      base=path.resolve(base,target)
+      if(base.startsWith('/Volumes/'))return path.join(base,...parts.slice(i+1))
+    }else base=link
+  }
+  return null
+}
+
+export async function selectModelFolder(value){
+  if(typeof value!=='string'||!path.isAbsolute(value)||value.length>4096)throw Error('Dossier invalide.')
+  const selected=await fs.realpath(value)
+  if(selected===await fs.realpath(home)||selected===path.parse(selected).root||/^\/Volumes\/[^/]+\/?$/.test(selected)||
+     !(await fs.stat(selected)).isDirectory())throw Error('Sélectionne le dossier des modèles.')
+  if(sessionFolders.size>=8&&!sessionFolders.has(selected))throw Error('Huit dossiers maximum par session.')
+  sessionFolders.add(selected)
+}
+
+async function* folderModels(root,external,ollama=false) {
+  const target=await externalModelFolder(root)
+  if(target){
+    if(!sessionFolders.has(target))external.add(target)
+    return
+  }
+  if(ollama)yield* ollamaModels(root)
+  else yield* scannedModels(root)
+}
 async function* scannedModels(root) {
   for await (const file of files(root)) {
     if (/\.gguf$/i.test(file)) yield { file }
   }
 }
 
-function modelSources() {
+function modelSources(external) {
   const cache = process.env.XDG_CACHE_HOME || path.join(home, '.cache')
   const hf = process.env.HF_HOME || path.join(cache, 'huggingface')
   const roots = [folder, path.join(home, '.lmstudio', 'models'), path.join(cache, 'lm-studio', 'models'),
     process.env.LLAMA_CACHE || path.join(cache, 'llama.cpp'), process.env.HF_HUB_CACHE || path.join(hf, 'hub')]
   if (mac) roots.push(path.join(home, 'Library', 'Caches', 'llama.cpp'))
   if (win && process.env.LOCALAPPDATA) roots.push(path.join(process.env.LOCALAPPDATA, 'llama.cpp'))
-  return [manualModels(),ollamaModels(),...[...new Set(roots.filter(r=>path.isAbsolute(r)))].map(scannedModels)]
+  const store=process.env.OLLAMA_MODELS || path.join(home,'.ollama','models')
+  const sources=[manualModels(),folderModels(store,external,true)]
+  for(const root of new Set(roots))if(path.isAbsolute(root))sources.push(folderModels(root,external))
+  for(const root of sessionFolders)sources.push(ollamaModels(root),scannedModels(root))
+  return sources
 }
 
-async function* ollamaModels() {
+async function* ollamaModels(store) {
   // Ollama sometimes stores a complete, reusable GGUF model as a single layer.
   // Never treat split tensors, vision projectors or downloads in progress as models.
-  const store = process.env.OLLAMA_MODELS || path.join(home, '.ollama', 'models')
   if (!path.isAbsolute(store)) return
   for await (const manifest of files(path.join(store, 'manifests'), 5)) {
     const info = await smallJSON(manifest, 1024 ** 2).catch(() => null)
@@ -220,7 +267,8 @@ async function discover() {
   // Isolate independent sources. Keep models found before the deadline, even
   // if another model cache is offline or waiting for the OS to grant access.
   const result = new Map()
-  const sources = modelSources()
+  const external=new Set()
+  const sources = modelSources(external)
   const pools = sources.map(() => [])
   let finished = false
   const scans = sources.map(async (source,index) => {
@@ -246,7 +294,7 @@ async function discover() {
     while (names.has(model.name)) model.name = base + ' (' + index++ + ')'
     names.add(model.name)
   }
-  return {entries:[...result.values()],partial:!completed}
+  return {entries:[...result.values()],partial:!completed,external:[...external].sort()}
 }
 
 // An optional directory on an unavailable disk must not block projects or
@@ -274,7 +322,7 @@ export async function hardware() {
       : estimate <= free * 0.8 ? 'good' : 'tight'
     return { path, name, size: round(size / GiB), estimate, fit }
   }).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-  return { cpu, ...gpuInfo, ram, free, server: !!engine, backend, active: current?.ready ? current.name : null, models, partial:found.partial }
+  return { cpu, ...gpuInfo, ram, free, server: !!engine, backend, active: current?.ready ? current.name : null, models, partial:found.partial,external:found.external }
 }
 
 async function freePort() {

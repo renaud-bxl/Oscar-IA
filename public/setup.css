@@ -18,3 +18,6 @@ dialog.setupModal{width:min(640px,95vw);padding:24px 28px}
 #setResult:empty{display:none}
 .setupModal footer{flex-wrap:wrap;justify-content:space-between}
 @media(max-width:620px){.setGrid{grid-template-columns:1fr}}
+
+.notice.external{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
+.external .path{overflow-wrap:anywhere;white-space:normal;font-size:12px}

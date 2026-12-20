@@ -51,3 +51,9 @@ Pour régler le lancement, définis les variables suivantes dans l’environneme
 Si le moteur échoue, vérifie d’abord le fichier, la mémoire disponible et la version de llama.cpp. Les applications lancées depuis une icône peuvent recevoir un `PATH` différent de celui du terminal.
 
 [Documentation du serveur llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) · [Spécification GGUF](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
+
+## Bibliothèques sur disque externe · External model folders
+
+Dans Oscar Local, **Dossier** ajoute une bibliothèque pour la session. Choisis le dossier de fichiers GGUF ou le dossier `models` d’Ollama qui contient `blobs` et `manifests`. Sur Mac, les raccourcis des bibliothèques connues qui pointent vers un volume externe sont proposés avant analyse. Choisis la ligne correspondante et confirme le dossier dans le sélecteur macOS. Les modèles restent sur leur disque.
+
+Use **Folder** in Oscar Local to scan GGUF files or the Ollama `models` directory containing `blobs` and `manifests`. The macOS app offers a folder picker for known model folders linked to external drives. Selection lasts for the current session. No models are moved.

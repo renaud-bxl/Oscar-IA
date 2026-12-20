@@ -23,7 +23,7 @@ function setupScreen(){
   if(s.step===1){
     body='<div class="welcome"><img src="logo.svg" alt=""><h1>'+L('Bienvenue dans Oscar IA','Welcome to Oscar IA','Welkom bij Oscar IA')+'</h1><p>'+L('Trois étapes pour préparer ton premier projet.','Three steps to prepare your first project.','Drie stappen om je eerste project voor te bereiden.')+'</p></div>'+
       '<div class="languages">'+[['fr','Français'],['nl','Nederlands'],['en','English']].map(([key,label])=>w('lang',label+(s.lang===key?icon('check',16):''),s.lang===key?'chosen':'',key)).join('')+'</div>'+
-      '<div class="setInfo">'+icon('cpu',20)+'<div><b>'+e(hw?.cpu||L('Cet ordinateur','This computer','Deze computer'))+(hw?' · '+Math.round(hw.ram)+' GB':'')+'</b><small>'+L('Modèles locaux détectés','Local models detected','Lokale modellen gevonden')+' · '+(hw?hw.models.length+(hw.partial?L(' · analyse partielle',' · partial scan',' · gedeeltelijke scan'):''):'…')+'</small></div></div>'
+      '<div class="setInfo">'+icon('cpu',20)+'<div><b>'+e(hw?.cpu||L('Cet ordinateur','This computer','Deze computer'))+(hw?' · '+Math.round(hw.ram)+' GB':'')+'</b><small>'+(hw?.external?.length&&!hw.models.length?localCount():L('Modèles locaux détectés','Local models detected','Lokale modellen gevonden')+' · '+(hw?hw.models.length+(hw.partial?L(' · analyse partielle',' · partial scan',' · gedeeltelijke scan'):''):'…'))+'</small></div></div>'
     footer=w('demo',L('Découvrir sans clé','Try without a key','Proberen zonder sleutel'),'quiet')+next(L('Commencer','Get started','Starten'))
   }else if(s.step===2){
     body='<h2>'+L('Où enregistrer tes projets ?','Where should projects be saved?','Waar wil je projecten opslaan?')+'</h2><p>'+L('Oscar créera un sous-dossier par projet. Tu pourras choisir un autre emplacement à chaque création.','Oscar creates a folder for each project. You can choose a different location each time.','Oscar maakt een map voor elk project. Je kunt telkens een andere locatie kiezen.')+'</p>'+
@@ -59,6 +59,7 @@ function setupScreen(){
       }
       if(builtin&&!hw)body+='<small>'+L('Détection du moteur local…','Looking for the local engine…','Lokale engine wordt gezocht…')+'</small>'
       else if(builtin&&!hw.active){
+        body+=externalFolders()
         if(hw?.server&&hw.models.length)body+='<label>GGUF<select id="wizardGGUF">'+hw.models.map((x,i)=>'<option value="'+i+'">'+e(x.name)+' · ~'+x.estimate+' GB · '+e(tr(({good:'Favorable',tight:'Mémoire juste',bad:'Déconseillé',unknown:'À vérifier'})[x.fit]))+'</option>').join('')+'</select></label>'
         body+='<div class="row wrap">'+(hw?.server?w('addGGUF',icon('plus')+' GGUF')+(hw.models.length?w('activate',L('Activer ce modèle','Activate model','Model activeren'),'primary'):''):w('docs',L('Installer llama.cpp','Install llama.cpp','llama.cpp installeren'),'','oscar'))+'</div>'
         body+=w('store',L('Voir les modèles compatibles','Browse compatible models','Compatibele modellen bekijken'),'quiet')

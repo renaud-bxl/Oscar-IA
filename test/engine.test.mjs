@@ -166,3 +166,32 @@ test('Une bibliothèque inaccessible ne masque pas les modèles des autres sourc
   assert.equal(result.partial,true)
   assert.deepEqual(result.models.map(m=>m.path),[file])
 })
+
+test('Une bibliothèque GGUF sélectionnée est limitée à la session',async t=>{
+  const {root,selectModelFolder,hardware,file}=await fixture(t)
+  const selected=path.join(root,'model library')
+  await fs.mkdir(selected)
+  await fs.copyFile(file,path.join(selected,'Example.gguf'))
+  assert.equal((await hardware()).models.length,0)
+  await assert.rejects(selectModelFolder(root))
+  await assert.rejects(selectModelFolder(file))
+  await selectModelFolder(selected)
+  assert.deepEqual((await hardware()).models.map(m=>m.name),['Example'])
+  const fresh=await import('../engine.mjs?fresh-folder')
+  assert.equal((await fresh.hardware()).models.length,0)
+})
+
+test('Bibliothèque liée à un disque externe · aucun accès avant sélection sur Mac',async t=>{
+  const {root,hardware}=await fixture(t)
+  const link=path.join(root,'.lmstudio')
+  await fs.symlink('/Volumes/Example/catalog',link)
+  const old=process.env.OSCAR_MAC_DESKTOP
+  process.env.OSCAR_MAC_DESKTOP='1'
+  t.after(()=>{if(old==null)delete process.env.OSCAR_MAC_DESKTOP;else process.env.OSCAR_MAC_DESKTOP=old})
+  const visited=[]
+  const readdir=fs.readdir.bind(fs)
+  t.mock.method(fs,'readdir',(root,...options)=>{visited.push(root);return readdir(root,...options)})
+  const result=await hardware()
+  assert.ok(result.external.includes('/Volumes/Example/catalog/models'))
+  assert.equal(visited.includes(path.join(link,'models')),false)
+})

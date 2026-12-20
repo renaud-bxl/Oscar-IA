@@ -258,6 +258,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         return true
       }
       case 'register':await engine.registerModel(text(d.path,4096));return true
+      case 'modelFolder':await engine.selectModelFolder(text(d.path,4096));return true
       case 'start':case 'stop':
         check(!live,'Attends la fin de la mission.')
         if(action==='start')await engine.startModel(text(d.path,4096))

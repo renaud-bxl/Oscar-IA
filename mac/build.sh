@@ -44,6 +44,7 @@ cat > "$contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>fr</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Lire les modèles IA ou le projet que tu choisis sur un disque externe. Read the models or project you choose on an external drive.</string>
   <key>NSMicrophoneUsageDescription</key><string>Dicter ton objectif de pilotage quand tu actives le micro.</string>
   <key>NSSpeechRecognitionUsageDescription</key><string>Transcrire ta dictée en objectif de pilotage.</string>
   <key>CFBundleName</key><string>Oscar IA</string>

@@ -90,7 +90,13 @@ function home(){
   btn('page','<div class="row"><span class="tile">'+icon('cpu',22)+'</span><div class="grow"><h3>Oscar Local</h3><small>'+e(hw?.cpu||'Analyse de la machine…')+(hw?' · '+Math.round(hw.ram)+' Go':'')+'</small></div>'+icon('chev')+'</div><div class="hwstat">'+(hw?localCount():'Détection du matériel en cours')+'</div>','','localCard panel','engine')+'</div>'+
   (base.projects.length?'<div class="section"><h2>Projets récents</h2>'+btn('page','Tout voir '+icon('arrow',15),'','quiet','projects')+'</div>'+cards(base.projects.slice(0,3)):'')
 }
+function externalFolders(){
+  if(!hw?.external?.length)return ''
+  return '<div class="notice external"><b>'+L('Modèles sur disque externe','Models on an external drive','Modellen op een externe schijf')+'</b><small>'+L('Choisis la bibliothèque à analyser pour cette session. Les fichiers restent à leur emplacement.','Select the model folder to scan for this session. Files stay where they are.','Kies de map die je deze sessie wilt scannen. De bestanden blijven op hun plaats.')+'</small>'+
+    hw.external.map((path,i)=>'<div class="row"><small class="grow path">'+e(path)+'</small>'+btn('scanFolder',L('Choisir','Choose','Kiezen'),'folder','',i)+'</div>').join('')+'</div>'
+}
 function localCount(){
+  if(hw.external?.length&&!hw.models.length)return L('Dossiers externes à sélectionner','Choose external folders','Kies externe mappen')
   if(hw.partial)return hw.models.length+' · '+L('Détection partielle','Partial scan','Onvolledige scan')
   const n=hw.models.length
   return n?(n+' modèle'+(n>1?'s locaux détectés':' local détecté')):'Ajouter un modèle GGUF'
@@ -137,9 +143,10 @@ function enginePage(){
   const f=n=>Number(n).toLocaleString(locale(),{maximumFractionDigits:1})+' Go'
   const fits={good:'Favorable',tight:'Mémoire juste',bad:'Déconseillé',unknown:'À vérifier'}
   const spec=(l,v)=>'<div><small>'+l+'</small><h3>'+e(v)+'</h3></div>'
-  return heading('Oscar Local','Exécute un modèle GGUF sur cet ordinateur avec llama.cpp.',btn('refresh','','refresh','square','','aria-label="Analyser"')+btn('addModel','Ajouter un GGUF','plus')+btn('page','Catalogue IA','download','primary','store'))+
+  return heading('Oscar Local','Exécute un modèle GGUF sur cet ordinateur avec llama.cpp.',btn('refresh','','refresh','square','','aria-label="Analyser"')+btn('scanFolder',L('Dossier','Folder','Map'),'folder')+btn('addModel','Ajouter un GGUF','plus')+btn('page','Catalogue IA','download','primary','store'))+
     '<div class="spec panel">'+spec('Processeur',hw.cpu)+spec('Graphisme',hw.gpu||'Non détecté')+spec('Mémoire vive',f(hw.ram))+spec('Disponible estimé',f(hw.free))+(hw.vram?spec('Mémoire vidéo',f(hw.vram)):'')+'</div>'+
     '<div class="section"><h2>'+e(localCount())+'</h2>'+badge(hw.server?'llama.cpp détecté':'Moteur absent')+'</div>'+
+    externalFolders()+
     (hw.partial?'<div class="notice row spread">'+L('Certaines bibliothèques tardent à répondre. Ajoute ton fichier GGUF directement ou relance l’analyse.','Some folders are slow to respond. Add your GGUF file directly or rescan.','Sommige mappen reageren traag. Voeg je GGUF-bestand toe of scan opnieuw.')+btn('refresh','Actualiser','refresh')+'</div>':'')+
     (!hw.server?'<div class="notice">Installe llama.cpp avec llama-server ou llama-completion dans le PATH, puis relance Oscar.</div>':'')+
     (hw.models.length?'<div class="panel">'+hw.models.map((m,i)=>'<div class="line"><span class="tile">'+icon('box')+'</span><span class="grow" title="'+e(m.path)+'"><b>'+e(m.name)+'</b><small>'+f(m.size)+' sur disque · environ '+f(m.estimate)+' en mémoire</small></span>'+badge(fits[m.fit])+(hw.active===m.name?btn('stop','Désactiver','stop'):btn('start',activation?'Activation…':'Activer','play','',i,activation||!hw.server||hw.active?'disabled':''))+'</div>').join('')+'</div>':empty('Aucun fichier GGUF détecté','Choisis un fichier local ou dépose-le dans ~/.oscar-ia/models.'))+
@@ -377,6 +384,17 @@ async function act(a,v){
     case 'saveNote':p=await rpc('note',{id:p.id,noteId:v,title:$('#noteTitle').value,body:$('#noteBody').value,shared:$('#share').checked});close();render();return
     case 'deleteNote':return modal('Supprimer cette note ?','Les liens vers cette note resteront en texte libre.',btn('close','Annuler')+btn('remove','Supprimer','','danger',v))
     case 'remove':p=await rpc('removeNote',{id:p.id,noteId:v});close();render();return
+    case 'scanFolder':{
+      const path=await rpc('folder',{models:v!==''?hw?.external?.[Number(v)]:''})
+      if(!path)return
+      const inWizard=dialog.open&&!!$('.setupBox')
+      await rpc('modelFolder',{path})
+      await refresh()
+      render()
+      if(inWizard&&dialog.open)setupScreen()
+      if(!hw?.models.length)message(L('Aucun modèle utilisable trouvé. Choisis un dossier GGUF ou le dossier models d’Ollama.','No usable model found. Choose a GGUF folder or the Ollama models directory.','Geen bruikbaar model gevonden. Kies een GGUF-map of de map models van Ollama.'))
+      return
+    }
     case 'addModel':return modal('Ajouter un GGUF','<label>Chemin du fichier<div class="row"><input id="path" placeholder="/…/modele.gguf">'+btn('browseModel','Parcourir','folder')+'</div></label><p>Le modèle reste à son emplacement. Utilise uniquement des fichiers de confiance.</p>',btn('register','Ajouter','check','primary'))
     case 'browseModel':{const path=await rpc('gguf');if(path&&$('#path'))$('#path').value=path;return}
     case 'register':await rpc('register',{path:$('#path').value});return change('engine')

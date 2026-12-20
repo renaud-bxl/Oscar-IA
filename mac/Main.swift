@@ -138,6 +138,8 @@ import Darwin
             return false
         }
         env["PATH"] = paths.joined(separator: ":")
+        env["OSCAR_MAC_DESKTOP"] = "1"
+        env["UV_THREADPOOL_SIZE"] = "12"
         for (name, variable) in SecureKeys.names {
             if let key = SecureKeys.read(name) {
                 env[variable] = key
@@ -202,7 +204,8 @@ import Darwin
             return pilot.handle(action, request["payload"] as? [String: Any] ?? [:], reply: replyHandler)
         }
         if action == "folder" || action == "gguf" {
-            return choose(folder: action == "folder", reply: replyHandler)
+            let suggested=(request["payload"] as? [String:Any])?["models"] as? String
+            return choose(folder: action == "folder", suggested:suggested, reply: replyHandler)
         }
         guard node?.isRunning == true else { return replyHandler(nil, "Moteur indisponible.") }
         guard pending.count < 128 else { return replyHandler(nil, "Trop de requêtes simultanées.") }
@@ -243,7 +246,7 @@ import Darwin
         }
     }
 
-    private func choose(folder: Bool, reply: @escaping Reply) {
+    private func choose(folder: Bool, suggested: String?, reply: @escaping Reply) {
         guard !panelOpen else { return reply(nil, "Un sélecteur est déjà ouvert.") }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = folder
@@ -251,6 +254,11 @@ import Darwin
         panel.canChooseFiles = !folder
         panel.allowsMultipleSelection = false
         panel.prompt = folder ? "Choisir ce dossier" : "Ajouter le modèle"
+        if folder, let suggested, suggested.hasPrefix("/Volumes/"), !suggested.contains("/../") {
+            panel.directoryURL=URL(fileURLWithPath:suggested,isDirectory:true)
+            panel.canCreateDirectories=false
+            panel.message="Sélectionne la bibliothèque de modèles · Select the model folder · Kies de map met modellen"
+        }
         if !folder, let gguf = UTType(filenameExtension: "gguf") { panel.allowedContentTypes = [gguf] }
         panelOpen = true
         panel.beginSheetModal(for: window) { result in
