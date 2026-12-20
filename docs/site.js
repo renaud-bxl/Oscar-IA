@@ -52,6 +52,67 @@ function collectBuilds(releases) {
   return result
 }
 
+// A local illustration of note visibility and the app's two-step photo exercise.
+// The examples only change the page. No notes, photos or window contents are read.
+function setupDemos(find, all, t) {
+  const memory = find('#memory-demo')
+  const network = find('.network')
+  const share = find('#sharing')
+  const views = all('.views button')
+  const pilot = find('#pilot-demo')
+  const approve = find('#approve')
+  const decline = find('#decline')
+  let shared = true, step = 0, declined = false
+  function showMemory() {
+    memory.classList.toggle('private', !shared)
+    find('#sharing-status').textContent = shared
+      ? t('All three AIs will receive this note.', 'Les trois IA recevront cette note.')
+      : t('Private note. Only you can see it here.', 'Note privée. Aucune IA ne la recevra.')
+    share.textContent = shared ? t('Make private', 'Rendre privée') : t('Share note', 'Partager la note')
+    for (const model of all('.models li')) {
+      model.querySelector('.visibility').textContent = shared ? t('Shared','Partagée') : t('No access','Sans accès')
+    }
+  }
+  for (const model of all('.models li')) {
+    const tag = document.createElement('span')
+    tag.className = 'visibility'
+    model.append(tag)
+  }
+  for (const button of views) button.addEventListener('click', () => {
+    network.dataset.view = button.dataset.view
+    for (const view of views) view.setAttribute('aria-pressed',String(view === button))
+  })
+  share.addEventListener('click', () => {shared = !shared;showMemory()})
+  function showPilot() {
+    pilot.dataset.step = String(step)
+    pilot.classList.toggle('declined', declined)
+    find('.search span').textContent = step === 0
+      ? t('Search by city','Rechercher une ville') : t('Brussels','Bruxelles')
+    find('.count').textContent = ['6 photos','2 photos','1 photo'][step]
+    find('#proposal').textContent = declined
+      ? t('Declined. Nothing changed.', 'Action refusée. Rien n’a changé.')
+      : [
+        t('1/2 · Type “Brussels” in search.', '1/2 · Saisir « Bruxelles » dans la recherche.'),
+        t('2/2 · Two photos. Turn on Favorites.', '2/2 · Deux photos. Activer les favoris.'),
+        t('One favorite in Brussels. Palais de Justice.', 'Un favori à Bruxelles. Palais de Justice.')
+      ][step]
+    approve.textContent = declined ? t('Try again','Réessayer') : step === 2 ? t('Replay','Rejouer') : t('Approve','Autoriser')
+    decline.hidden = declined || step === 2
+  }
+  decline.addEventListener('click', () => {
+    declined = true
+    showPilot()
+    approve.focus({preventScroll:true})
+  })
+  approve.addEventListener('click', () => {
+    if (declined) declined = false
+    else step = (step + 1) % 3
+    showPilot()
+  })
+  for (const element of all('.views, .demo-action')) element.hidden = false
+  return () => {showMemory();showPilot()}
+}
+
 function bootPage() {
   const find = selector => document.querySelector(selector)
   const all = selector => [...document.querySelectorAll(selector)]
@@ -68,6 +129,7 @@ function bootPage() {
     if (saved==='fr' || saved==='en') locale = saved
   } catch { /* Browser storage is optional. */ }
   const t = (en,fr) => locale==='fr' ? fr : en
+  const showDemos = find('#memory-demo') ? setupDemos(find, all, t) : null
   let status = 'pending', results = defaults()
   const label = () => {
     if (!pause) return
@@ -153,9 +215,10 @@ function bootPage() {
   function translate(){
     document.documentElement.lang = locale
     document.title = guide ? t('Oscar IA · Installation guide','Oscar IA · Guide d’installation') :
-      t('Oscar IA · Desktop preview','Oscar IA · Application de bureau en bêta')
+      t('Oscar IA · Shared brain and Copilot','Oscar IA · Cerveau partagé et mode Pilote')
     for (const [el,english] of original) el.textContent = t(english,el.dataset.fr)
     for (const el of all('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang===locale))
+    showDemos?.()
     label()
     showFiles()
   }

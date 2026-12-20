@@ -5,30 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0e0e15">
-  <meta name="description" content="Oscar IA is a desktop workspace for projects shared by multiple AI models. Find available preview builds for macOS, Windows and Linux.">
+  <meta name="description" content="Give every project a shared AI brain. Try Oscar IA’s interactive demos of shared memory and Copilot, inspired by Skydive and Freefall.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Oscar IA">
-  <meta property="og:title" content="Oscar IA · Your AI team, one project">
-  <meta property="og:description" content="A desktop workspace for projects shared by multiple AI models. macOS, Windows and Linux.">
+  <meta property="og:title" content="Oscar IA · Your AI team, one shared brain">
+  <meta property="og:description" content="One shared memory per project. Explore the graph and try Copilot, inspired by Skydive and Freefall, one action at a time.">
   <meta property="og:url" content="https://renaud-bxl.github.io/Oscar-IA/">
   <meta property="og:image" content="https://renaud-bxl.github.io/Oscar-IA/social.png">
   <meta property="og:image:alt" content="Oscar IA">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://renaud-bxl.github.io/Oscar-IA/social.png">
-  <title>Oscar IA · Desktop preview</title>
+  <title>Oscar IA · Shared brain and Copilot</title>
   <link rel="icon" href="logo.svg">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=brain1">
+  <link rel="stylesheet" href="demos.css?v=1">
   <script defer src="art.js"></script>
   <script defer src="brands.js"></script>
-  <script defer src="site.js"></script>
+  <script defer src="site.js?v=brain1"></script>
 </head>
 <body>
   <a class="skip" href="#install" data-fr="Accéder aux téléchargements">Skip to downloads</a>
   <header class="wrap">
     <a class="brand" href="./"><img src="logo.svg" width="36" height="36" alt="">Oscar IA</a>
     <nav>
-      <a href="#workflow" data-fr="Fonctionnement">How it works</a>
+      <a href="#brain" data-fr="Cerveau partagé">Shared brain</a>
+      <a href="#pilot" data-fr="Mode Pilote">Copilot</a>
       <a class="guide-link" href="install.html" data-fr="Installation">Installation</a>
       <a class="external" href="https://github.com/renaud-bxl/Oscar-IA">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
@@ -41,11 +43,12 @@
     <section class="hero wrap" aria-labelledby="headline">
       <div class="intro">
         <p class="eyebrow"><span class="beacon"></span><span data-fr="Application de bureau · bêta">Desktop app · beta</span></p>
-        <h1 id="headline"><span data-fr="Ton équipe d’IA,">Your AI team,</span> <em data-fr="un seul projet.">one project.</em></h1>
-        <p class="lede" data-fr="Décris ton projet et choisis tes modèles. Oscar répartit les tâches, confie la relecture à une autre IA et conserve les fichiers dans ton dossier.">Describe your project and choose your models. Oscar assigns each task, brings in another AI for review and keeps the files in your folder.</p>
+        <h1 id="headline"><span data-fr="Toutes tes IA,">Your AI team,</span> <em data-fr="un seul cerveau.">one shared brain.</em></h1>
+        <p class="lede"><a href="#brain" data-fr="Chaque projet a sa propre mémoire.">Each project has its own memory.</a> <span data-fr="Toutes les IA que tu choisis y retrouvent ton brief, les notes que tu partages et les avancées de l’équipe.">Every AI you choose gets the same brief, the notes you share and updates from the team.</span></p>
+        <p class="lede"><a href="#pilot" data-fr="Le mode Pilote">Copilot</a><span data-fr=", inspiré de Skydive et Freefall, permet à une IA d’agir dans une fenêtre Mac compatible. Tu valides chaque action.">, inspired by Skydive and Freefall, lets an AI work in a supported Mac window. You approve each action.</span></p>
         <div class="cta">
           <a class="primary" href="install.html"><span data-fr="Installer Oscar">Get Oscar</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></a>
-          <a class="quiet" href="#workflow" data-fr="Découvrir le projet">Explore the workflow</a>
+          <a class="quiet" href="#brain" data-fr="Essayer les deux démos">Try both demos</a>
         </div>
         <p class="platforms">macOS <span>·</span> Windows <span>·</span> Linux</p>
       </div>
@@ -65,6 +68,78 @@
         <li data-brand="ollama">Ollama</li><li data-brand="lmstudio">LM Studio</li><li data-brand="oscar">Oscar Local</li>
       </ul>
     </section>
+    <div class="wrap showcases">
+      <section id="brain" class="feature" aria-labelledby="brain-title">
+        <div class="feature-label"><span data-icon="brain"></span><span data-fr="Une mémoire par projet">One memory per project</span></div>
+        <h2 id="brain-title" data-fr="Cerveau partagé">Shared brain</h2>
+        <p data-fr="Écris une consigne une seule fois. L’IA qui crée ta galerie et celle qui vérifie le résultat peuvent toutes les deux la consulter. Essaie de rendre la note privée.">Write an instruction once. The AI building your gallery and the one reviewing it can both use it. Try making the note private.</p>
+        <div class="preview" id="memory-demo">
+          <div class="preview-head">
+            <span data-fr="Démo · Portfolio photo">Demo · Photo portfolio</span>
+            <div class="views" hidden>
+              <button type="button" aria-pressed="true" data-view="graph"><span data-icon="graph"></span><span data-fr="Graphe">Graph</span></button>
+              <button type="button" aria-pressed="false" data-view="list"><span data-icon="list"></span><span data-fr="Liste">List</span></button>
+            </div>
+          </div>
+          <div class="network" data-view="graph">
+            <div class="note"><span data-icon="note"></span><span data-fr="Sur mobile, affiche les photos en entier.">Keep the whole photo visible on mobile.</span></div>
+            <svg class="links" viewBox="0 0 300 48" preserveAspectRatio="none" fill="none" aria-hidden="true">
+              <path d="M150 0V48M150 0C150 29 50 12 50 48M150 0C150 29 250 12 250 48"/>
+              <circle cx="150" cy="12" r="3"/><circle cx="83" cy="23" r="2.4"/><circle cx="217" cy="23" r="2.4"/>
+            </svg>
+            <ul class="models">
+              <li><span data-brand="claude">Claude</span></li>
+              <li><span data-brand="openai">OpenAI</span></li>
+              <li><span data-brand="gemini">Gemini</span></li>
+            </ul>
+          </div>
+          <div class="demo-action" hidden>
+            <p role="status" id="sharing-status"></p>
+            <button type="button" id="sharing" class="demo-button"></button>
+          </div>
+        </div>
+        <p class="feature-foot" data-fr="Dans Oscar, explore les liens entre notes, IA, tâches et fichiers. Exporte le tout en Markdown pour Obsidian, notes privées comprises.">In Oscar, explore links between notes, AI models, tasks and files. Export to Markdown for Obsidian, including private notes.</p>
+      </section>
+      <section id="pilot" class="feature" aria-labelledby="pilot-title">
+        <div class="feature-label">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 5 16 3-7 7-3L5 5Zm8 9 6 6M4 1v1M1 4h1M9 2 8 3M2 9l1-1"/></svg>
+          <span data-fr="Inspiré de Skydive et Freefall">Inspired by Skydive and Freefall</span>
+        </div>
+        <h2 id="pilot-title" data-fr="Mode Pilote">Copilot</h2>
+        <p data-fr="Donne un objectif à l’IA. Elle propose un clic, une saisie ou un défilement. Tu peux accepter ou refuser à chaque étape. Essaie de retrouver tes photos favorites de Bruxelles.">Give your AI a goal. It suggests a click, text entry or scroll. You can approve or decline each step. Try finding your favorite photos of Brussels.</p>
+        <div class="preview" id="pilot-demo" data-step="0">
+          <div class="preview-head">
+            <span data-fr="Démo · Photothèque">Demo · Photo library</span>
+            <span class="count">6 photos</span>
+          </div>
+          <div class="gallery">
+            <div class="filters">
+              <span class="search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+                <span data-fr="Rechercher une ville">Search by city</span>
+              </span>
+              <span class="favorites"><span aria-hidden="true">★</span> <span data-fr="Favoris">Favorites</span></span>
+            </div>
+            <ul class="photos">
+              <li class="city brussels favorite"><span data-fr="Bruxelles">Brussels</span></li>
+              <li class="canal"><span data-fr="Gand">Ghent</span></li>
+              <li class="city brussels arch"><span data-fr="Bruxelles">Brussels</span></li>
+              <li class="canal quays favorite"><span data-fr="Gand">Ghent</span></li>
+              <li class="sea favorite"><span data-fr="Ostende">Ostend</span></li>
+              <li class="sea dunes"><span data-fr="Ostende">Ostend</span></li>
+            </ul>
+          </div>
+          <div class="demo-action" hidden>
+            <p role="status" id="proposal"></p>
+            <div class="choices">
+              <button type="button" id="decline" data-fr="Refuser">Decline</button>
+              <button type="button" id="approve" class="demo-button"></button>
+            </div>
+          </div>
+        </div>
+        <p class="feature-foot" data-fr="Sur Mac, le pilotage des fenêtres compatibles est expérimental et requiert l’autorisation d’accessibilité. Sur Windows et Linux, seul l’exercice simulé est disponible.">On Mac, experimental control of supported windows requires Accessibility permission. Windows and Linux offer the practice exercise only.</p>
+      </section>
+    </div>
     <section id="install" class="wrap framed" aria-labelledby="installer-title">
       <div class="section-top">
         <div>
