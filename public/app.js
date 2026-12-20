@@ -91,6 +91,7 @@ function home(){
   (base.projects.length?'<div class="section"><h2>Projets récents</h2>'+btn('page','Tout voir '+icon('arrow',15),'','quiet','projects')+'</div>'+cards(base.projects.slice(0,3)):'')
 }
 function localCount(){
+  if(hw.partial)return hw.models.length+' · '+L('Détection partielle','Partial scan','Onvolledige scan')
   const n=hw.models.length
   return n?(n+' modèle'+(n>1?'s locaux détectés':' local détecté')):'Ajouter un modèle GGUF'
 }
@@ -132,13 +133,14 @@ function configure(){
     ai.map(a=>agentConfig(a,p.team.find(t=>t.id===a.id))).join(''),btn('projectWizard',L('Connexion guidée','Guided setup','Verbindingshulp'),'star','quiet')+btn('saveTeam','Enregistrer','check','primary'),'wide')
 }
 function enginePage(){
-  if(!hw)return empty('Analyse du matériel…','Détection des modèles et de la mémoire disponible.')
+  if(!hw)return empty('Analyse du matériel…','Détection des modèles et de la mémoire disponible.',btn('refresh','Actualiser','refresh'))
   const f=n=>Number(n).toLocaleString(locale(),{maximumFractionDigits:1})+' Go'
   const fits={good:'Favorable',tight:'Mémoire juste',bad:'Déconseillé',unknown:'À vérifier'}
   const spec=(l,v)=>'<div><small>'+l+'</small><h3>'+e(v)+'</h3></div>'
   return heading('Oscar Local','Exécute un modèle GGUF sur cet ordinateur avec llama.cpp.',btn('refresh','','refresh','square','','aria-label="Analyser"')+btn('addModel','Ajouter un GGUF','plus')+btn('page','Catalogue IA','download','primary','store'))+
     '<div class="spec panel">'+spec('Processeur',hw.cpu)+spec('Graphisme',hw.gpu||'Non détecté')+spec('Mémoire vive',f(hw.ram))+spec('Disponible estimé',f(hw.free))+(hw.vram?spec('Mémoire vidéo',f(hw.vram)):'')+'</div>'+
     '<div class="section"><h2>'+e(localCount())+'</h2>'+badge(hw.server?'llama.cpp détecté':'Moteur absent')+'</div>'+
+    (hw.partial?'<div class="notice row spread">'+L('Certaines bibliothèques tardent à répondre. Ajoute ton fichier GGUF directement ou relance l’analyse.','Some folders are slow to respond. Add your GGUF file directly or rescan.','Sommige mappen reageren traag. Voeg je GGUF-bestand toe of scan opnieuw.')+btn('refresh','Actualiser','refresh')+'</div>':'')+
     (!hw.server?'<div class="notice">Installe llama.cpp avec llama-server ou llama-completion dans le PATH, puis relance Oscar.</div>':'')+
     (hw.models.length?'<div class="panel">'+hw.models.map((m,i)=>'<div class="line"><span class="tile">'+icon('box')+'</span><span class="grow" title="'+e(m.path)+'"><b>'+e(m.name)+'</b><small>'+f(m.size)+' sur disque · environ '+f(m.estimate)+' en mémoire</small></span>'+badge(fits[m.fit])+(hw.active===m.name?btn('stop','Désactiver','stop'):btn('start',activation?'Activation…':'Activer','play','',i,activation||!hw.server||hw.active?'disabled':''))+'</div>').join('')+'</div>':empty('Aucun fichier GGUF détecté','Choisis un fichier local ou dépose-le dans ~/.oscar-ia/models.'))+
     '<div class="section"><h2>Quel modèle choisir ?</h2></div><div class="panel inset"><p>Ordres de grandeur en quantification 4 bits. La mémoire réellement requise varie selon le modèle, le contexte et les autres applications ouvertes.</p>'+
@@ -236,9 +238,24 @@ function render(){
   if(page==='store')window.modelCatalog({container:view,hw,rpc,icon,e,btn,message,error,L,change})
   if(page==='pilot')window.pilotPage({container:view,ai,rpc,icon,btn,e,message,error,team:p?.team||[]})
 }
-async function refresh(){
-  const [b,a,h]=await Promise.all([rpc('init'),rpc('providers'),rpc('hardware').catch(err=>{error(err);return null}),refreshKeys()])
-  base=b;ai=a;hw=h
+let scanNumber=0
+async function refresh(first=false){
+  const scan=++scanNumber
+  const hardware=rpc('hardware').catch(()=>null)
+  const [b,a]=await Promise.all([rpc('init'),rpc('providers'),refreshKeys()])
+  base=b;ai=a
+  // Show projects immediately, even when discovery takes longer on this computer.
+  let timer
+  const delay=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),first?230:4600)})
+  const result=await Promise.race([hardware,delay])
+  clearTimeout(timer)
+  if(result){if(scan===scanNumber)hw=result;return}
+  hardware.then(info=>{
+    if(!info||scan!==scanNumber)return
+    hw=info
+    if(!dialog.open&&['home','engine'].includes(page)&&!$('#idea')?.matches(':focus'))render()
+    if(dialog.open&&$('.setupBox')&&(setup.step===1||setup.id==='oscar'))setupScreen()
+  })
 }
 async function change(k,id){
   close()
@@ -401,7 +418,7 @@ window.addEventListener('resize',()=>{if(page==='home'){drawArt($('#orb'),'orb')
 document.addEventListener('keydown',ev=>{
   if((ev.metaKey||ev.ctrlKey)&&ev.key==='Enter'&&ev.target.id==='idea'&&!dialog.open)act('new').catch(error)
 })
-refresh().then(()=>{
+refresh(true).then(()=>{
   language=base.settings?.lang||language
   document.documentElement.lang=language
   render();poll()

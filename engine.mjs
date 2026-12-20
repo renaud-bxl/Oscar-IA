@@ -62,6 +62,9 @@ async function probe(command, args) {
 let videoPromise
 async function video(cpu) {
   if (mac) {
+    // Apple silicon shares RAM with the GPU. Querying the entire display
+    // stack in system_profiler can stall on unavailable external displays.
+    if (process.arch === 'arm64') return {gpu:cpu+' · mémoire unifiée', vram:null}
     const report = await probe('/usr/sbin/system_profiler', ['SPDisplaysDataType', '-json'])
     let devices = []
     try { devices = JSON.parse(report).SPDisplaysDataType || [] } catch {}
@@ -130,19 +133,27 @@ async function* files(root, depth = 7, budget = { left: 12000 }) {
   }
 }
 
-async function* candidates() {
+async function* manualModels() {
   for (const file of await registered().catch(() => [])) yield { file }
+}
+
+async function* scannedModels(root) {
+  for await (const file of files(root)) {
+    if (/\.gguf$/i.test(file)) yield { file }
+  }
+}
+
+function modelSources() {
   const cache = process.env.XDG_CACHE_HOME || path.join(home, '.cache')
   const hf = process.env.HF_HOME || path.join(cache, 'huggingface')
   const roots = [folder, path.join(home, '.lmstudio', 'models'), path.join(cache, 'lm-studio', 'models'),
     process.env.LLAMA_CACHE || path.join(cache, 'llama.cpp'), process.env.HF_HUB_CACHE || path.join(hf, 'hub')]
   if (mac) roots.push(path.join(home, 'Library', 'Caches', 'llama.cpp'))
   if (win && process.env.LOCALAPPDATA) roots.push(path.join(process.env.LOCALAPPDATA, 'llama.cpp'))
-  for (const root of new Set(roots.filter(r => path.isAbsolute(r)))) {
-    for await (const file of files(root)) {
-      if (/\.gguf$/i.test(file)) yield { file }
-    }
-  }
+  return [manualModels(),ollamaModels(),...[...new Set(roots.filter(r=>path.isAbsolute(r)))].map(scannedModels)]
+}
+
+async function* ollamaModels() {
   // Ollama sometimes stores a complete, reusable GGUF model as a single layer.
   // Never treat split tensors, vision projectors or downloads in progress as models.
   const store = process.env.OLLAMA_MODELS || path.join(home, '.ollama', 'models')
@@ -206,10 +217,25 @@ export function registerModel(file) {
 }
 
 async function discover() {
+  // Isolate independent sources. Keep models found before the deadline, even
+  // if another model cache is offline or waiting for the OS to grant access.
   const result = new Map()
-  for await (const candidate of candidates()) {
-    const entry = await inspect(candidate).catch(() => null)
-    if (entry && !result.has(entry.canonical)) result.set(entry.canonical, entry)
+  const sources = modelSources()
+  const pools = sources.map(() => [])
+  let finished = false
+  const scans = sources.map(async (source,index) => {
+    for await (const candidate of source) {
+      if (finished) break
+      const entry = await inspect(candidate).catch(() => null)
+      if (finished) break
+      if (entry) pools[index].push(entry)
+      if (pools[index].length >= 500) break
+    }
+  })
+  const completed = await boundedProbe(Promise.all(scans).then(()=>true), false, 2200)
+  finished = true
+  for (const entry of pools.flat()) {
+    if (!result.has(entry.canonical)) result.set(entry.canonical, entry)
     if (result.size >= 500) break
   }
   // Two quantizations in different directories can share the same filename.
@@ -220,25 +246,35 @@ async function discover() {
     while (names.has(model.name)) model.name = base + ' (' + index++ + ')'
     names.add(model.name)
   }
-  return [...result.values()]
+  return {entries:[...result.values()],partial:!completed}
 }
 
+// An optional directory on an unavailable disk must not block projects or
+// the catalogue. Give each independent probe a bounded response time.
+export async function boundedProbe(work, fallback, ms=2200) {
+  let timer
+  const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve(fallback),ms)})
+  try {return await Promise.race([work,timeout])}
+  finally {clearTimeout(timer)}
+}
 export async function hardware() {
   const cpu = os.cpus()[0]?.model || os.arch()
   videoPromise ??= video(cpu)
-  const [gpuInfo, bytes, engine, found] = await Promise.all([videoPromise, available(), detectBackend(), discover()])
+  const [gpuInfo, bytes, engine, found] = await Promise.all([
+    boundedProbe(videoPromise,{gpu:'',vram:null}),boundedProbe(available(),os.freemem()),
+    boundedProbe(detectBackend(),null),discover()])
   const ram = round(os.totalmem() / GiB)
   const free = round(bytes / GiB)
   const backend = current?.backend || engine?.type || null
   const dedicated = backend === 'llama-server' ? (gpuInfo.vram || 0) * 0.85 : 0
   const max = ram - Math.max(2, ram * 0.1) + dedicated
-  const models = found.map(({ path, name, size }) => {
+  const models = found.entries.map(({ path, name, size }) => {
     const estimate = round((size / GiB) * 1.25 + 1.5)
     const fit = !ram ? 'unknown' : estimate > max ? 'bad'
       : estimate <= free * 0.8 ? 'good' : 'tight'
     return { path, name, size: round(size / GiB), estimate, fit }
   }).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-  return { cpu, ...gpuInfo, ram, free, server: !!engine, backend, active: current?.ready ? current.name : null, models }
+  return { cpu, ...gpuInfo, ram, free, server: !!engine, backend, active: current?.ready ? current.name : null, models, partial:found.partial }
 }
 
 async function freePort() {
@@ -313,7 +349,7 @@ export async function startModel(file) {
     const engine = await detectBackend()
     if (!engine) throw new Error('Installe llama.cpp avec llama-server ou llama-completion.')
     const { executable } = engine
-    const model = (await discover()).find(m => m.path === file)
+    const model = (await discover()).entries.find(m => m.path === file)
     if (!model) throw new Error('Modèle absent ou invalide. Ajoute d’abord un fichier GGUF complet.')
     signal.throwIfAborted()
     let port

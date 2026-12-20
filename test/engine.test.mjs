@@ -156,3 +156,13 @@ test('OSCAR Local · activation CPU sans socket, refus d’un autre modèle, ann
   await stopModel()
   assert.equal(process.env.OSCAR_LLAMAMODEL, undefined)
 })
+
+test('Une bibliothèque inaccessible ne masque pas les modèles des autres sources',async t=>{
+  const {hardware,env,file,registerModel}=await fixture(t)
+  await registerModel(file)
+  const readdir=fs.readdir.bind(fs)
+  t.mock.method(fs,'readdir',(root,...options)=>root===env.HF_HUB_CACHE?new Promise(()=>{}):readdir(root,...options))
+  const result=await hardware()
+  assert.equal(result.partial,true)
+  assert.deepEqual(result.models.map(m=>m.path),[file])
+})
