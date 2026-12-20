@@ -203,7 +203,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          mac=(incoming/oscar-macos/Oscar-IA-macOS-arm64.{dmg,zip})
+          find incoming -maxdepth 3 -type f -printf '%p %s bytes\n'
+          mac=(incoming/oscar-macos/Oscar-IA-macOS-arm64.*)
+          [[ "${mac[0]:-}" =~ \.(dmg|zip)$ ]]
           test "${#mac[@]}" -eq 1
           mkdir release
           for installer in "${mac[0]}" incoming/oscar-windows/Oscar-IA-Windows-x64.exe incoming/oscar-linux/Oscar-IA-Linux-x64.AppImage; do
