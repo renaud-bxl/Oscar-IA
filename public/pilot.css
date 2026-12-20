@@ -1,0 +1,93 @@
+.pi-page {
+  --pi-paper:#1a1b22; --pi-line:#31323e; --pi-ink:#f4f3fc; --pi-grey:#b2b4c6;
+  --pi-accent:#baa8ff; --pi-dark:#12131a;
+  color:var(--pi-ink); line-height:1.5; max-width:1220px; margin:auto;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  container-type:inline-size;
+}
+.pi-page * {box-sizing:border-box}
+.pi-page :is(h1,h2,p) {margin:0;text-wrap:pretty}
+.pi-page h1 {font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.04em}
+.pi-page h2 {font-size:16px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.pi-page :is(.pi-head,.pi-title,.pi-bottom,.pi-actions,.pi-modes,.pi-group,.pi-bar,.pi-controls) {display:flex;align-items:center;gap:10px}
+.pi-page :is(.pi-head,.pi-title,.pi-bottom) {justify-content:space-between}
+.pi-page .pi-head {margin:0 0 24px;flex-wrap:wrap}
+.pi-page .pi-head p {color:var(--pi-grey);margin-top:8px}
+.pi-page :is(.pi-head span,.pi-panel span,.pi-bottom span,.pi-title span,.pi-empty span,.pi-caption) {font-size:13px;color:var(--pi-grey)}
+.pi-page .pi-title span {font-variant-numeric:tabular-nums}
+.pi-page button {
+  min-height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:7px 12px;border:1px solid #3b3c49;background:#262731;color:var(--pi-ink);
+  font-family:inherit;font-size:13px;font-weight:550;line-height:1.4;cursor:pointer;transition:background .16s ease,border .16s ease;
+}
+.pi-page button:hover:not(:disabled) {background:#323442;border-color:#626378}
+.pi-page button:disabled {opacity:.5;cursor:default}
+.pi-page button.pi-primary {background:var(--pi-accent);color:#1b1234;border-color:transparent;font-weight:650}
+.pi-page button.pi-primary:hover:not(:disabled) {background:#ccbcff;border-color:#ded6f9}
+.pi-page button svg {flex:none}
+.pi-page :is(button,select,textarea,pre):focus-visible {outline:2px solid #c0afff;outline-offset:3px}
+.pi-page .pi-modes {background:#15161e;border:1px solid var(--pi-line);border-radius:13px;padding:4px;gap:4px}
+.pi-page .pi-modes button,.pi-page .pi-dictate,.pi-page .pi-bottom button {background:none;border-color:transparent;color:var(--pi-grey);min-height:30px}
+.pi-page .pi-modes button.pi-current {background:#342e48;color:#e3ddff}
+.pi-page .pi-dictate,.pi-page .pi-bottom button {padding:3px 6px;color:#c5b6ff}
+.pi-page .pi-browser {border-left:2px solid #8a74cf;color:var(--pi-grey);font-size:13px;padding-left:12px;margin:0 0 20px}
+.pi-page .pi-layout {display:grid;grid-template-columns:minmax(320px,.88fr) minmax(335px,1.12fr);gap:18px;align-items:start}
+.pi-page .pi-card {background:var(--pi-paper);border:1px solid var(--pi-line);border-radius:18px;min-width:0;padding:21px}
+.pi-page :is(.pi-panel,.pi-preview) {display:flex;flex-direction:column;gap:15px}
+.pi-page label {display:block;font:inherit;color:#e9e9f4;font-size:14px;font-weight:600;line-height:1.55;margin:0}
+.pi-page .pi-target label {margin-bottom:7px}
+.pi-page .pi-panel>label+select {margin-top:-8px}
+.pi-page :is(textarea,select) {appearance:auto;display:block;width:100%;min-width:0;max-width:100%;background:var(--pi-dark);border:1px solid #393a48;color:var(--pi-ink);font:inherit;line-height:1.5;border-radius:10px;padding:9px 10px}
+.pi-page textarea {min-height:96px;resize:vertical;margin:8px 0 5px}
+.pi-page textarea::placeholder {color:#8f90a6}
+.pi-page .pi-feedback:empty {display:none}
+.pi-page .pi-tip {border-top:1px solid var(--pi-line);padding-top:13px}
+.pi-page .pi-actions {flex-wrap:wrap}
+.pi-page .pi-working {color:#d4caff;padding:10px 0}
+.pi-page .pi-warning {padding:11px 13px;border:1px solid #69513e;background:#2c2525;color:#ffcca7;font-size:13px;border-radius:11px;overflow-wrap:anywhere}
+.pi-page .pi-proposal {background:#211e30;border:1px solid #4b406a;border-radius:13px;padding:15px;overflow-wrap:anywhere}
+.pi-page .pi-proposal strong {display:flex;gap:8px;align-items:center;color:#d8ceff;font-size:15px}
+.pi-page .pi-proposal p {font-size:13px;color:#c6c1d9;margin:11px 0}
+.pi-page .pi-proposal.pi-finished {border-color:#325448;background:#192a28}
+.pi-page .pi-finished strong {color:#8eebc8}
+.pi-page :is(.pi-point,.pi-content) {margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pi-page .pi-point {font-size:13px;color:#d8d6e5}
+.pi-page .pi-content {background:#161420;border-radius:7px;padding:9px 11px;font-size:15px;max-height:180px;overflow:auto}
+.pi-page .pi-preview .pi-bottom {border-top:1px solid var(--pi-line);padding-top:10px}
+.pi-page :is(.pi-tree,.pi-sample) {margin:0;font:12px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#c2c3d6}
+.pi-page .pi-tree {overflow:auto;max-height:55vh;min-height:250px;user-select:text;background:var(--pi-dark);border-radius:12px;padding:13px}
+.pi-page .pi-tree mark {background:#594688;color:#fff}
+.pi-page .pi-empty {min-height:290px;padding:35px;display:flex;flex-direction:column;gap:9px;justify-content:center;align-items:center;text-align:center;border:1px dashed #424556;border-radius:12px;background:#16171f}
+.pi-page .pi-empty svg {width:38px;height:38px;color:#9888d1;stroke-width:1.2}
+.pi-page .pi-empty span {max-width:320px}
+.pi-page .pi-album {background:#12131a;border:1px solid var(--pi-line);border-radius:12px;overflow:hidden}
+.pi-page .pi-bar {padding:10px 14px;gap:6px;position:relative;background:#262731;min-height:35px}
+.pi-page .pi-bar i {width:8px;height:8px;border-radius:50%;background:#66677b}
+.pi-page .pi-bar b {position:absolute;left:50%;transform:translateX(-50%);font-size:12px;color:#d0d0dd;font-weight:500}
+.pi-page .pi-controls {padding:15px 14px 0;font-size:12px;color:#b5b6c6}
+.pi-page .pi-controls>div {display:flex;gap:8px;align-items:center;background:var(--pi-paper);padding:7px 9px;border-radius:7px}
+.pi-page .pi-controls>div:first-child {flex:auto}
+.pi-page .pi-controls>div.pi-on {background:#443b27;color:#ffdc95}
+.pi-page .pi-controls .pi-ring {outline:2px solid var(--pi-accent);outline-offset:1px}
+.pi-page .pi-photos {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 10px;padding:16px 14px}
+.pi-page .pi-photos :is(strong,span) {font-size:11px;color:#e0e0ec;display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-weight:500}
+.pi-page .pi-photos span {color:#a7a9bf;font-weight:400}
+.pi-page .pi-art {height:clamp(67px,9vw,128px);position:relative;overflow:hidden;border-radius:7px;margin-bottom:6px;background:radial-gradient(circle at 68% 32%,#fff5dd 0 5%,transparent 5.7%),linear-gradient(153deg,#696298,#e6a783 62%,#443458)}
+.pi-page .pi-art:before,.pi-page .pi-art:after {content:"";position:absolute;inset:30% 0 0;background:#554971;clip-path:polygon(0 53%,17% 46%,33% 48%,33% 24%,42% 23%,46% 12%,47% 3%,50% 12%,54% 23%,63% 23%,63% 48%,76% 43%,85% 50%,100% 44%,100% 100%,0 100%)}
+.pi-page .pi-art:after {inset:52% 0 0;background:#221d3a;clip-path:polygon(0 0,23% 36%,68% 18%,100% 42%,100% 100%,0 100%)}
+.pi-page .pi-art-1,.pi-page .pi-art-3 {background:linear-gradient(165deg,#59639a,#baa3cf 50%,#85b9bf)}
+.pi-page .pi-art-1:before,.pi-page .pi-art-3:before {background:#384767;clip-path:polygon(0 26%,11% 9%,22% 26%,22% 12%,34% 0,44% 15%,44% 32%,59% 16%,74% 32%,74% 20%,87% 11%,100% 27%,100% 100%,0 100%)}
+.pi-page .pi-art-1:after,.pi-page .pi-art-3:after {background:linear-gradient(166deg,#ffcaa8,#514b7e 72%);clip-path:polygon(0 42%,100% 22%,100% 100%,0 100%)}
+.pi-page .pi-art-2 {filter:hue-rotate(70deg)}
+.pi-page .pi-art-3 {filter:hue-rotate(-48deg)}
+.pi-page .pi-art-4,.pi-page .pi-art-5 {background:radial-gradient(circle at 37% 56%,#ffdec6 0 8%,transparent 8.6%),linear-gradient(#dd8894,#ffbc7d 61%,#774d78 62%,#faad8b 88%)}
+.pi-page .pi-art-4:before {display:none}
+.pi-page .pi-art-5 {filter:hue-rotate(169deg)}
+.pi-page .pi-art-5:before {border-radius:48% 65% 0 0;transform:rotate(-20deg) translateY(57%);clip-path:none}
+.pi-page .pi-art b {position:absolute;right:5px;top:3px;font-size:14px;text-shadow:0 1px 5px #111;color:#ffebbe;z-index:1}
+.pi-page .pi-caption {font-size:11px;text-align:center;padding:0 0 12px}
+@container(max-width:725px) {
+  .pi-page .pi-layout {grid-template-columns:minmax(0,1fr)}
+  .pi-page .pi-card {padding:17px}
+  .pi-page .pi-empty {min-height:190px}
+}

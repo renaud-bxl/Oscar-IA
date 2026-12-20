@@ -1,0 +1,115 @@
+.os-store {
+  container: modelstore / inline-size;
+  --mist: #989caf;
+  --plum: #b7a3ff;
+  --sea: #7adebc;
+  --paper: #191a22;
+  --stroke: #ffffff14;
+  --light: #f3f2fa;
+  font-variant-numeric: tabular-nums;
+}
+.os-store [hidden] {display:none!important}
+.os-store .ms-head {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.os-store .ms-head button {flex:none}
+.os-store .ms-hero {
+  isolation:isolate;position:relative;overflow:hidden;padding:22px 26px;border-radius:20px;
+  background:linear-gradient(112deg,#22222e 15%,#221e38 57%,#18172e);
+  border:1px solid #c5b7ff20;
+}
+.os-store .ms-waves {position:absolute;height:100%;width:55%;right:0;top:0;z-index:-1;pointer-events:none;mask-image:linear-gradient(90deg,transparent 0%,black 36%)}
+.os-store .ms-hero h2 {font-size:clamp(21px,3cqw,28px);font-weight:560;letter-spacing:-.032em;line-height:1.16;margin-top:8px;max-width:76%}
+.os-store .ms-hero p {color:#b4b3cc;font-size:13px;margin-top:7px;max-width:62%}
+.os-store .ms-hardware {display:flex;gap:8px;align-items:center;color:#cbbdff;font-weight:510;font-size:13px}
+.os-store .ms-metric {display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;color:#c2bfd3;font-size:12px;margin-top:17px}
+.os-store .ms-metric b {font-weight:570}
+.os-store .ms-meter {height:6px;border-radius:4px;position:relative;overflow:hidden;background:#ffffff16}
+.os-store .ms-meter span {display:block;height:100%;border-radius:4px;background:var(--ms-fit,#b8a5ff)}
+.os-store .ms-metric .ms-meter {width:130px;height:12px;border-radius:1px;mask-image:repeating-linear-gradient(90deg,black 0 3px,transparent 3px 5px)}
+.os-store .ms-metric .ms-meter span {border-radius:0;background:linear-gradient(90deg,#77e9cf,#b9a2ff)}
+.os-store .ms-actions {display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:24px}
+.os-store .ms-actions .tabs {max-width:100%;gap:3px;flex-wrap:wrap}
+.os-store .ms-actions .tabs button {padding:7px 11px;font-size:13px}
+.os-store .ms-search {display:flex;align-items:center;position:relative;flex:0 1 257px}
+.os-store .ms-search svg {position:absolute;left:11px;color:var(--mist)}
+.os-store .ms-search input {width:100%;height:39px;padding:8px 10px 8px 35px;font-size:13px;background:#171820}
+.os-store .ms-sort {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}
+.os-store .ms-sort > small {flex:1}
+.os-store .ms-sort label {display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px}
+.os-store .ms-sort input {width:15px;height:15px;margin:0}
+.os-store .ms-sort select {font-size:12.5px;background:#ffffff04;padding:6px 9px}
+.os-store .ms-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.os-store .ms-item {
+  display:flex;flex-direction:column;gap:17px;position:relative;min-width:0;
+  background:var(--paper);border:1px solid var(--stroke);border-radius:17px;padding:19px;
+  transition:border-color .15s,background .15s;
+}
+.os-store .ms-item:hover {border-color:#ffffff26;background:#1c1d26}
+.os-store .ms-item.ms-active {border-color:#b7a3ff67}
+.os-store .ms-cardhead {display:flex;gap:13px;align-items:center;min-width:0}
+.os-store .ms-cardhead>div {min-width:0;flex:1}
+.os-store .ms-cardhead h3 {font-size:16px;line-height:1.35;overflow-wrap:anywhere;letter-spacing:-.025em;font-weight:590}
+.os-store .ms-cardhead small {font-size:12px;margin-top:3px;color:#a6a7bd}
+.os-store .ms-cardhead .ms-usage {color:var(--ms-hue)}
+.os-store .ms-general {--ms-hue:#bca9ff;--ms-deep:#8343f1}
+.os-store .ms-code {--ms-hue:#7fe4cf;--ms-deep:#1baabd}
+.os-store .ms-reasoning {--ms-hue:#ffb799;--ms-deep:#f7688d}
+.os-store .ms-symbol {
+  border-radius:14px;
+  background:radial-gradient(ellipse at 68% 28%,color-mix(in srgb,var(--ms-deep) 36%,#151628),#15151e 84%);
+  border:1px solid color-mix(in srgb,var(--ms-hue) 16%,transparent);width:48px;height:48px;
+}
+.os-store .ms-stats {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.os-store .ms-stats small,.os-store .ms-stats b {font-size:12.5px}
+.os-store .ms-stats b {color:#dbdae6}
+.os-store .ms-good {--ms-fit:#71d9b2}
+.os-store .ms-tight {--ms-fit:#eebe85}
+.os-store .ms-bad {--ms-fit:#ef9295}
+.os-store .ms-fit {color:var(--ms-fit);display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500}
+.os-store .ms-fit::before {content:"";width:6px;height:6px;flex:none;background:var(--ms-fit);border-radius:50%}
+.os-store .ms-item .ms-meter {height:4px}
+.os-store .ms-item .ms-meter span {background:linear-gradient(to right,color-mix(in srgb,var(--ms-fit) 64%,#212230),var(--ms-fit))}
+.os-store .ms-item footer {display:flex;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--stroke);margin-top:auto;padding-top:13px;gap:8px}
+.os-store .ms-link {background:transparent;border:0;color:#a8aabd;line-height:1.4;padding:1px 0;min-height:22px;text-align:left;justify-content:start;gap:5px;font-weight:440;font-size:12.5px;max-width:100%}
+.os-store .ms-link:hover {color:#d8d0ff}
+.os-store .ms-item footer button:last-child {font-size:12.5px;padding:7px 12px;min-height:35px;color:#d4cbff;background:#a695ff12;border-color:#a695ff2e}
+.os-store .ms-item footer button:last-child:hover:not(:disabled) {background:#ae98ff24;border-color:#a695ff64}
+.os-store .ms-item footer button.ms-installed {color:var(--sea);border-color:#77dab629;background:#5eceaa0f}
+.os-store .ms-summary {grid-column:1/-1;text-align:center;padding:40px 18px;border:1px dashed var(--stroke);border-radius:15px;color:#c3c4d2}
+.os-store .ms-summary p {margin:9px auto 18px;max-width:430px}
+.os-store .ms-footnote {font-size:12px;color:#9da0b3;margin-top:18px;max-width:760px}
+.os-store .ms-transfer {position:sticky;top:68px;z-index:2;margin:13px 0 0;padding:13px 17px;border-radius:14px;border:1px solid #bba8ff3b;background:#242234;box-shadow:0 8px 24px #0a091248}
+.os-store .ms-transfer>div {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.os-store .ms-transfer .ms-label {font-size:13px;flex:1;min-width:120px;overflow-wrap:anywhere}
+.os-store .ms-transfer button {min-height:30px;font-size:12px;padding:6px 11px}
+.os-store .ms-transfer small {color:#cfcae3;font-size:12px}
+.os-store .ms-transfer progress {appearance:none;-webkit-appearance:none;display:block;width:100%;height:5px;border:0;border-radius:6px;overflow:hidden;background:#ffffff17;margin:11px 0 2px;accent-color:#baa9ff}
+.os-store .ms-transfer progress::-webkit-progress-bar {background:#ffffff17}
+.os-store .ms-transfer progress::-webkit-progress-value {background:linear-gradient(to right,#9980f5,#8bdaf7)}
+.os-store .ms-transfer progress::-moz-progress-bar {background:#bdaaff}
+.os-store .ms-transfer.ms-error {border-color:#ffab9a4f;background:#352326}
+.os-store .ms-error p {color:#ffcbcb;margin-top:6px;font-size:12px}
+.os-store .ms-dialog .ms-cardhead {margin:18px 0 14px}
+.os-store .ms-dialog p {font-size:13px;color:#c2c2d1;margin-top:14px}
+.os-store .ms-dialog dl {display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;background:#13141b;border-radius:12px;padding:16px;font-size:13px;line-height:1.5}
+.os-store .ms-dialog dt {color:#aaaabe}
+.os-store .ms-dialog dd {margin:0;overflow-wrap:anywhere}
+.os-store .ms-dialog .ms-warning {color:#f6c59c}
+.os-store .ms-dialog .ms-error {color:#ffbaba}
+@container modelstore (max-width:765px){
+  .os-store .ms-actions .tabs button {padding-inline:9px}
+  .os-store .ms-search {flex:1 1 170px}
+  .os-store .ms-item {padding:16px;gap:15px}
+  .os-store .ms-cardhead {gap:11px}
+  .os-store .ms-cardhead h3 {font-size:15px}
+  .os-store .ms-symbol {width:42px;height:42px}
+  .os-store .ms-item footer button:last-child {padding-inline:9px}
+}
+@container modelstore (max-width:645px){
+  .os-store .ms-hero {padding:19px}
+  .os-store .ms-hero h2,.os-store .ms-hero p {max-width:93%}
+  .os-store .ms-waves {opacity:.55}
+  .os-store .ms-search {flex:1 1 100%}
+  .os-store .ms-sort {gap:10px}
+  .os-store .ms-sort small {flex-basis:100%}
+  .os-store .ms-list {grid-template-columns:minmax(0,1fr)}
+}

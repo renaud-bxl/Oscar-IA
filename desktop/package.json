@@ -1,0 +1,38 @@
+{
+  "name": "oscar-ia-desktop",
+  "version": "0.1.0",
+  "description": "Atelier de projets multi-IA et mémoire locale",
+  "author": "Oscar IA - G",
+  "private": true,
+  "main": "main.cjs",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test desktop.test.cjs",
+    "pack": "node stage.cjs && electron-builder --dir --publish never",
+    "build:win": "node stage.cjs && electron-builder --win nsis --publish never",
+    "build:linux": "node stage.cjs && electron-builder --linux AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.17.0"
+  },
+  "build": {
+    "appId": "be.oscar-ia.desktop",
+    "productName": "Oscar IA",
+    "asar": true,
+    "npmRebuild": false,
+    "files": ["main.cjs", "preload.cjs", "transport.cjs", "policy.cjs", "icons/512x512.png"],
+    "extraResources": [{ "from": ".bundle", "to": "oscar", "filter": ["**/*"] }],
+    "win": { "icon": "icon.ico", "target": "nsis" },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": true,
+      "installerLanguages": ["fr_FR", "en_US", "nl_NL"]
+    },
+    "linux": { "icon": "icons", "target": "AppImage", "category": "Development" }
+  }
+}

@@ -1,0 +1,20 @@
+dialog.setupModal{width:min(640px,95vw);padding:24px 28px}
+.setupBox{display:grid;grid-template-columns:100%;gap:16px}
+.steps,.languages,.setGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.languages{display:flex;flex-wrap:wrap}
+.languages button{flex:1}
+.steps span{height:3px;border-radius:4px;background:#ffffff12}
+.steps span.filled{background:#a993ff}
+.welcome{text-align:center;padding:12px 0}
+.welcome img{width:62px;margin-bottom:12px}
+.welcome h1{font-size:28px;margin-bottom:8px}
+.setupBox .chosen{color:#dacaFF;background:#a088ff1a;border-color:#a088ff85}
+.setGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick,.setInfo{display:flex;align-items:center;text-align:left;gap:12px;padding:13px;border-radius:12px;min-height:64px}
+.pick small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;margin-top:3px}
+.setInfo{background:#ffffff06;padding:16px}
+.setInfo svg,#setResult{color:#c1b1ff}
+#setResult{font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+#setResult:empty{display:none}
+.setupModal footer{flex-wrap:wrap;justify-content:space-between}
+@media(max-width:620px){.setGrid{grid-template-columns:1fr}}

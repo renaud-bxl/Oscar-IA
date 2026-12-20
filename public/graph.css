@@ -1,0 +1,143 @@
+.graph {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #e9ebf5;
+  background-color: #101116;
+  background-image:
+    radial-gradient(ellipse at 51% 47%, rgba(108, 91, 187, .095), transparent 68%),
+    radial-gradient(circle, rgba(214, 219, 255, .105) .75px, transparent .95px);
+  background-size: 100% 100%, 22px 22px;
+  background-position: center;
+  font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.graph .g-project { --g-ink: #af9aff }
+.graph .g-note { --g-ink: #7de3ca }
+.graph .g-agent { --g-ink: #81bfff }
+.graph .g-task { --g-ink: #ffb393 }
+.graph .g-file { --g-ink: #f0a3d8 }
+.graph > .g-canvas {
+  position: absolute;
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  color: inherit;
+  touch-action: none;
+  overscroll-behavior: contain;
+  outline-offset: -3px;
+  outline-color: #a695ff;
+}
+.graph .g-link {
+  fill: none;
+  stroke: var(--g-ink);
+  stroke-opacity: .38;
+  stroke-width: 1.15;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.graph .g-link.g-lit { stroke-opacity: .95; stroke-width: 1.7 }
+.graph .g-link.g-muted { opacity: .20 }
+.graph .g-node {
+  color: var(--g-ink);
+  cursor: pointer;
+  outline: none;
+}
+.graph .g-node.g-muted { opacity: .31 }
+.graph .g-node text {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  fill: #e2e4f0;
+  paint-order: stroke;
+  stroke: #11121a;
+  stroke-linejoin: round;
+  stroke-width: 4px;
+  text-anchor: middle;
+}
+.graph .g-node.g-project text { font-size: 14px; font-weight: 620; fill: #f7f5ff }
+.graph .g-node .g-core { fill: currentColor; stroke: #fff; stroke-opacity: .56; stroke-width: .8 }
+.graph .g-node .g-orbit { fill: none; stroke: currentColor; stroke-opacity: .4; stroke-width: .85 }
+.graph .g-node.g-lit .g-orbit { stroke-opacity: 1; stroke-width: 1.3 }
+.graph .g-node.g-lit text { fill: var(--g-ink) }
+.graph .g-node .g-halo { opacity: .43; pointer-events: none }
+.graph .g-node.g-project .g-halo { opacity: .75 }
+.graph .g-node.g-lit .g-halo { opacity: .98 }
+.graph .g-node .g-focus { stroke: currentColor; fill: none; opacity: 0; stroke-width: 1.1 }
+.graph .g-node:focus-visible .g-focus,
+.graph .g-node[aria-pressed=true] .g-focus { opacity: .92; stroke-dasharray: 4 3 }
+.graph .g-canvas.g-moving, .graph .g-moving .g-node { cursor: grabbing }
+.graph > .g-toolbar {
+  position: absolute;
+  right: 15px;
+  bottom: 14px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid #343543;
+  background: #1b1c25f2;
+  box-shadow: 0 3px 14px #0002;
+  border-radius: 11px;
+}
+.graph .g-toolbar button {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 31px;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  color: #c9c9de;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.graph .g-toolbar button:hover, .graph .g-toolbar button:focus-visible {
+  background: #343346;
+  color: #fff;
+  outline-color: #a695ff;
+}
+.graph .g-toolbar svg { width: 17px; height: 17px; display: block }
+.graph > .g-legend {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 17px;
+  left: 18px;
+  bottom: 25px;
+  max-width: calc(100% - 155px);
+  font-size: 11.5px;
+  color: #b1b2c2;
+  text-shadow: 0 1px 5px #101116;
+  pointer-events: none;
+}
+.graph .g-legend span { display: inline-flex; gap: 7px; align-items: center }
+.graph .g-legend span::before {
+  content: "";
+  background: var(--g-ink);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--g-ink) 35%, transparent);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.graph > .g-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #b1b2c2;
+  margin: 0;
+  text-align: center;
+  padding: 0 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .graph .g-link, .graph .g-node, .graph .g-halo { transition: opacity .16s ease, stroke-opacity .16s ease }
+}
