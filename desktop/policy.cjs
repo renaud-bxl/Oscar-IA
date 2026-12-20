@@ -26,6 +26,7 @@ const assets = new Map([
 ])
 const urls = new Map([...assets.keys()].map(name => [origin + name, name]))
 const actions = new Set([
+  'installVibe','authorizeAgent',
   'init','planReply','vault','keyStatus','keyForget','keyStore','helpLink','settings','catalog','progress','download','cancelDownload','modelLink','advice','pilotPlan','reply','providers','hardware','folder','gguf','probe','key','register','start','stop',
   'create','get','cancel','configure','run','note','removeNote','export','modelFolder'
 ])

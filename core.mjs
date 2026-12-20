@@ -212,7 +212,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
           return reply.slice(0,1200)
         }
         if(action==='probe'){
-          const response=await ask({...agent,prompt:'Réponds en '+lang+' avec la traduction de « Oscar IA est connecté. » sans aucun autre texte.'})
+          const response=await ask({...agent,signal:AbortSignal.timeout(45000),prompt:'Réponds en '+lang+' avec la traduction de « Oscar IA est connecté. » sans aucun autre texte.'})
           return text(response,10000).slice(0,500)
         }
         const goal=text(d.goal,1600),snapshot=text(d.snapshot,16000)

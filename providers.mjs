@@ -1,9 +1,9 @@
 // OSCAR IA · adaptateurs de texte. Seul le serveur importe ce module.
-import { accessSync, constants, existsSync, statSync } from 'node:fs'
+import { accessSync, constants, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir, homedir } from 'node:os'
 import { delimiter, isAbsolute, join } from 'node:path'
-import { execFile } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 
 const runFile = promisify(execFile)
@@ -13,15 +13,15 @@ process.once('exit', () => {
 })
 const providersById = {
   openai: { name: 'OpenAI', keyEnv: 'OPENAI_API_KEY', models: ['gpt-5.4-mini', 'gpt-5.4'],
-    apps: ['ChatGPT', 'Codex'], cli: 'codex', cliName: 'Codex', cliModels: ['default', 'gpt-5.4-mini', 'gpt-5.4'] },
+    apps: ['ChatGPT'], cli: 'codex', cliName: 'Codex', cliModels: ['default', 'gpt-5.4-mini', 'gpt-5.4'] },
   claude: { name: 'Claude', keyEnv: 'ANTHROPIC_API_KEY', models: ['claude-sonnet-4-6', 'claude-haiku-4-5'],
     apps: ['Claude'], cli: 'claude', cliName: 'Claude Code', cliModels: ['sonnet', 'opus', 'haiku', 'fable'] },
   gemini: { name: 'Gemini', keyEnv: 'GEMINI_API_KEY', models: ['gemini-helium', 'gemini-3.8-flash'],
-    apps: ['Gemini', 'Antigravity', 'Antigravity Studio'], cli: 'gemini-api', cliName: 'Gemini API CLI' },
+    apps: ['Gemini', 'Google Gemini'], cli: 'gemini-api', cliName: 'Gemini API CLI' },
   muse: { name: 'Muse', keyEnv: 'MODEL_API_KEY', models: ['muse-spark-1.3', 'muse-spark-1.1'],
     apps: ['Muse'] },
   mistral: { name: 'Mistral', keyEnv: 'MISTRAL_API_KEY', models: ['mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest'],
-    apps: ['Le Chat', 'Mistral', 'Mistral Vibe'], cli: 'vibe', cliName: 'Vibe Code', cliModels: ['mistral-large-4-0', 'mistral-medium-latest'] },
+    apps: ['Vibe', 'Le Chat', 'Mistral', 'Mistral Le Chat', 'Le Chat - Mistral AI', 'Le Chat – Mistral AI', 'Mistral Vibe'], cli: 'vibe', cliName: 'Vibe Code', cliModels: ['mistral-large-4-0', 'mistral-medium-latest'] },
   deepseek: { name: 'DeepSeek', keyEnv: 'DEEPSEEK_API_KEY', models: ['deepseek-flash', 'deepseek-v4-pro'],
     apps: ['DeepSeek', 'DeepSeek Harness'] },
   ollama: { name: 'Ollama', apps: ['Ollama'] },
@@ -33,33 +33,132 @@ function keyOf(cfg) {
   return cfg.keyEnv ? process.env[cfg.keyEnv]?.trim() : undefined
 }
 
-function hasApp(apps) {
-  const home = homedir()
-  return apps.some(name => {
-    if (process.platform === 'darwin') return ['/Applications', join(home, 'Applications')]
-      .some(d => existsSync(join(d, name + '.app')))
-    if (process.platform === 'win32') {
-      return [process.env.ProgramFiles, process.env.LOCALAPPDATA, join(home, 'AppData', 'Local', 'Programs')]
-        .some(d => d && existsSync(join(d, name, name + '.exe')))
-    }
-    const slug = name.toLowerCase().replaceAll(' ', '-')
-    return ['/usr/share/applications', join(home, '.local', 'share', 'applications')]
-      .some(d => existsSync(join(d, slug + '.desktop')))
-  })
+// Le nom d'une app de chat ne se déduit jamais de la présence du client CLI.
+function regular(path, maxSize = Infinity) {
+  try {
+    const stat = lstatSync(path)
+    return stat.isFile() && stat.size <= maxSize
+  } catch { return false }
 }
 
-// N'exécute rien pendant l'inventaire. Pas de scripts .cmd/.bat ni de shell.
+function macApp(name, dir) {
+  const bundle = join(dir, name + '.app')
+  const plist = join(bundle, 'Contents', 'Info.plist')
+  if (!regular(plist, 512 * 1024)) return
+  try {
+    if (realpathSync(plist) !== plist) return
+    // « Vibe » est également le nom d'autres logiciels sans rapport avec Mistral.
+    if (name === 'Vibe') {
+      const data = readFileSync(plist, 'utf8')
+      const identifier = data.startsWith('bplist') && process.platform === 'darwin'
+        ? execFileSync('/usr/bin/plutil', ['-extract','CFBundleIdentifier','raw','-o','-',plist],
+            { encoding:'utf8', env:{PATH:'/usr/bin:/bin'}, timeout:800, stdio:['ignore','pipe','ignore'] }).trim()
+        : data.match(/<key>CFBundleIdentifier<\/key>\s*<string>([^<]+)<\/string>/)?.[1]
+      if (identifier !== 'ai.mistral.lechat.desktop') return
+    }
+    return name
+  } catch { return }
+}
+
+// Lire uniquement les lanceurs des applications installées, jamais les profils des navigateurs.
+function linuxLaunchers(dirs) {
+  const names = new Set()
+  for (const dir of dirs) {
+    let entries
+    try { entries = readdirSync(dir) } catch { continue }
+    for (const entry of entries) {
+      if (!entry.endsWith('.desktop')) continue
+      const path = join(dir, entry)
+      if (!regular(path, 64 * 1024)) continue
+      if (/^(chrome|msedge|brave|chromium)-[a-p]{32}-/.test(entry)) {
+        try {
+          const content = readFileSync(path, 'utf8')
+          if (!/^Hidden=true\s*$/m.test(content)) names.add(content.match(/^Name=([^\r\n]+)$/m)?.[1])
+        } catch { /* Lanceur inaccessible. */ }
+      } else names.add(entry.slice(0, -8).toLowerCase())
+    }
+  }
+  return names
+}
+
+export function desktopInventory({platform = process.platform, home = homedir(), env = process.env,
+  macRoot = '/Applications', linuxDirs} = {}) {
+  const result = {}
+  const userApps = join(home, 'Applications')
+  const macDirs = [macRoot, userApps, ...['Chrome Apps.localized','Edge Apps.localized','Brave Apps.localized',
+    'Chromium Apps.localized','Chrome Apps','Edge Apps'].map(folder => join(userApps, folder))]
+  const winLocal = env.LOCALAPPDATA || join(home,'AppData','Local')
+  const winDirs = [env.ProgramFiles, env['ProgramFiles(x86)'], winLocal, join(winLocal,'Programs')].filter(Boolean)
+  const winMenu = join(env.APPDATA || join(home,'AppData','Roaming'),'Microsoft','Windows','Start Menu','Programs')
+  const launchers = platform === 'linux' && linuxLaunchers(linuxDirs || [
+    '/usr/share/applications', '/usr/local/share/applications', '/var/lib/flatpak/exports/share/applications',
+    join(home,'.local','share','flatpak','exports','share','applications'),
+    join(env.XDG_DATA_HOME || join(home,'.local','share'),'applications')
+  ])
+  for (const [id, cfg] of Object.entries(providersById)) {
+    let found
+    for (const name of cfg.apps) {
+      if (platform === 'darwin') {
+        for (const dir of macDirs) {
+          found = macApp(name, dir)
+          if (found) break
+        }
+      } else if (platform === 'win32') {
+        const exe = name + '.exe'
+        const installed = name === 'Vibe'
+          ? winDirs.some(dir => regular(join(dir,'Mistral','Vibe',exe)))
+          : winDirs.some(dir => regular(join(dir,name,exe))) ||
+            regular(join(winLocal,'Microsoft','WindowsApps',exe)) ||
+            (id === 'claude' && regular(join(winLocal,'AnthropicClaude',exe))) ||
+            ['', 'Chrome Apps', 'Edge Apps', 'Brave Apps'].some(folder => regular(join(winMenu,folder,name + '.lnk')))
+        if (installed) found = name
+      } else if (platform === 'linux') {
+        const slug = name.toLowerCase().replaceAll(' ', '-')
+        if (name === 'Vibe' ? launchers.has('ai.mistral.lechat') :
+            launchers.has(name) || launchers.has(slug) || launchers.has(slug.replaceAll('-','')))
+          found = name
+      }
+      if (found) break
+    }
+    result[id] = {desktop:Boolean(found), desktopName:found || ''}
+  }
+  return result
+}
+
+// The native chat app, a supported client, and a working account are three
+// different facts. Discovery never runs an agent or tries an inference.
+const clients = {
+  openai: {command:'codex',name:'Codex',models:['default','gpt-5.4-mini','gpt-5.4']},
+  claude: {command:'claude',name:'Claude Code',models:['default','sonnet','opus','haiku']},
+  gemini: {command:'agy',name:'Antigravity',models:['default']},
+  deepseek: {command:'dsh',name:'DeepSeek Harness',models:['default']},
+  mistral: {command:'vibe-acp',name:'Vibe ACP',models:['default']}
+}
+const vibeRoot = () => join(homedir(),'.oscar-ia','connectors','vibe')
+
+// Only known executable names. No shell, .cmd or .bat files.
 function executable(command) {
   const home = homedir()
   const mac = process.platform === 'darwin'
   const candidates = [
     ...(process.env.PATH || '').split(delimiter).filter(d => d && isAbsolute(d)),
-    join(home, '.local', 'bin'),
-    ...(mac ? ['/opt/homebrew/bin', '/usr/local/bin'] : [])
+    ...(mac ? ['/opt/homebrew/bin', '/usr/local/bin'] : []),
+    join(home, '.local', 'bin')
   ].map(d => join(d, command + (process.platform === 'win32' ? '.exe' : '')))
-  if (mac && command === 'codex') {
+  if (command === 'vibe-acp') candidates.push(join(vibeRoot(),'bin','vibe-acp'))
+  if (mac) {
     for (const root of ['/Applications', join(home, 'Applications')]) {
-      candidates.push(join(root, 'Codex.app', 'Contents', 'Resources', 'codex'))
+      if (command === 'codex') candidates.push(
+        join(root,'ChatGPT.app','Contents','Resources','codex-cli','bin','codex'),
+        join(root,'Codex.app','Contents','Resources','codex'))
+      if (command === 'agy') candidates.push(join(root,'Gemini.app','Contents','Helpers','agy'))
+      if (command === 'dsh') candidates.push(join(root,'DeepSeek Harness.app','Contents','Resources','runtime','cli','bin','dsh'))
+    }
+  }
+  if (process.platform === 'win32') {
+    for (const root of [process.env.ProgramFiles, process.env.LOCALAPPDATA && join(process.env.LOCALAPPDATA,'Programs')].filter(Boolean)) {
+      if (command === 'dsh') candidates.push(join(root,'DeepSeek Harness','resources','runtime','cli','bin','dsh.exe'))
+      if (command === 'codex') candidates.push(join(root,'ChatGPT','resources','codex-cli','bin','codex.exe'))
     }
   }
   return candidates.find(path => {
@@ -74,6 +173,41 @@ function mode(id, name, ready, detail, models) {
   return { id, name, ready, detail, models: [...models], defaultModel: models[0] || '' }
 }
 
+function accountMode(id) {
+  const client = clients[id]
+  const installed = Boolean(executable(client.command)) && !(id === 'mistral' && process.platform === 'win32')
+  const detail = installed ? client.name + ' détecté. Teste le compte dans Oscar.'
+    : client.name + ' requis pour travailler dans Oscar sans saisir de clé.'
+  // Keep the existing Codex identifier for previously saved teams.
+  return {...mode(id === 'openai' ? 'cli' : 'account', client.name, installed, detail, client.models),
+    account:true, installed, canInstall:id==='mistral'&&!installed&&process.platform!=='win32'&&!!executable('uv')}
+}
+
+// Only after a separate installation confirmation. Neither command arguments
+// nor install destinations can be supplied by a project, the renderer or an AI.
+let installingVibe = false
+export async function installVibe() {
+  const uv = executable('uv')
+  if (!uv || installingVibe || !accountMode('mistral').canInstall) throw Error('Installation indisponible.')
+  installingVibe = true
+  const root = vibeRoot()
+  const env = {...cliEnvironment(), UV_TOOL_DIR:join(root,'tools'), UV_TOOL_BIN_DIR:join(root,'bin'),
+    UV_CACHE_DIR:join(root,'cache'), UV_PYTHON_INSTALL_DIR:join(root,'python'), UV_HTTP_RETRIES:'1'}
+  let running
+  try {
+    const execution = runFile(uv,['tool','install','--no-config','--default-index','https://pypi.org/simple',
+      '--no-build','mistral-vibe'],{env,cwd:tmpdir(),timeout:180000,killSignal:'SIGKILL',maxBuffer:byteLimit})
+    running = execution.child
+    activeProcesses.add(running)
+    running.stdin?.end()
+    await execution
+    if (!accountMode('mistral').installed) throw Error()
+    return true
+  } catch {
+    throw Error('Installation de Vibe ACP impossible. Vérifie le réseau et le guide de connexion.')
+  } finally { activeProcesses.delete(running); installingVibe = false }
+}
+
 function cliMode(id, cfg, binary) {
   const needsKey = id === 'claude' || id === 'mistral'
   const ready = Boolean(binary && (!needsKey || keyOf(cfg)))
@@ -85,7 +219,7 @@ function cliMode(id, cfg, binary) {
   })[id]
   if (!binary) detail = 'Exécutable « ' + cfg.cli + ' » introuvable. ' + detail
   else if (!ready) detail = 'Ajoute ' + cfg.keyEnv + '. ' + detail
-  return mode('cli', cfg.cliName, ready, detail, cfg.cliModels || cfg.models)
+  return { ...mode('cli', cfg.cliName, ready, detail, cfg.cliModels || cfg.models), installed:Boolean(binary) }
 }
 
 const localHosts = { ollama: 'http://127.0.0.1:11434', lmstudio: 'http://127.0.0.1:1234' }
@@ -169,18 +303,17 @@ async function localMode(id, cfg, signal) {
 }
 
 export async function providers() {
+  const desktops = desktopInventory()
   return Promise.all(Object.entries(providersById).map(async ([id, cfg]) => {
-    const desktop = hasApp(cfg.apps)
     const modes = []
     if (cfg.models) {
       const ready = Boolean(keyOf(cfg))
       let detail = ready ? 'Clé renseignée. Accès vérifié au premier appel.' : 'Ajoute ' + cfg.keyEnv + '.'
-      if (desktop && !cfg.cli) detail += ' Application détectée, sans pilotage automatique.'
+      if (clients[id]) modes.push(accountMode(id))
       modes.push(mode('api', 'API', ready, detail, cfg.models))
-      if (cfg.cli) modes.push(cliMode(id, cfg, executable(cfg.cli)))
-      modes.push(mode('relay','App · manuel',true,'Copie la consigne dans '+cfg.name+' puis colle sa réponse dans Oscar. Pas de clé requise.',['application']))
+      if (cfg.cli && id !== 'openai') modes.push(cliMode(id, cfg, executable(cfg.cli)))
     } else modes.push(await localMode(id, cfg, AbortSignal.timeout(1400)))
-    return { id, name: cfg.name, modes, keyEnv: cfg.keyEnv || null, desktop }
+    return { id, name: cfg.name, modes, keyEnv: cfg.keyEnv || null, ...desktops[id] }
   }))
 }
 
@@ -264,7 +397,21 @@ function cliEnvironment() {
   return Object.fromEntries(allowed.filter(k => process.env[k]).map(k => [k, process.env[k]]))
 }
 
-function cliArgs(id, model) {
+let authorizing=false
+export async function authorizeAgent(id){
+  if(authorizing||!['openai','claude','gemini','mistral'].includes(id)||!accountMode(id).ready)throw Error('Client non disponible.')
+  authorizing=true
+  try {
+    const {authorizeClient}=await import('./accounts.mjs')
+    const env=cliEnvironment()
+    if(process.platform==='linux')for(const k of ['XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS','WAYLAND_DISPLAY','DISPLAY','XAUTHORITY']){
+      if(process.env[k])env[k]=process.env[k]
+    }
+    return await authorizeClient({id,binary:executable(clients[id].command),env,activeProcesses,signal:AbortSignal.timeout(180000)})
+  }finally{authorizing=false}
+}
+
+function cliArgs(id, model, account = false) {
   if (id === 'openai') {
     const disabled = ['shell_tool', 'apps', 'plugins', 'view_image', 'hooks', 'multi_agent', 'memories',
       'browser_use', 'computer_use', 'image_generation', 'in_app_browser', 'js_repl', 'code_mode']
@@ -273,22 +420,34 @@ function cliArgs(id, model) {
       ...disabled.flatMap(k => ['-c', 'features.' + k + '=false']),
       ...(model === 'default' ? [] : ['--model', model]), '-']
   }
-  if (id === 'claude') return ['-p', '--bare', '--restricted', '--tools', '', '--strict-mcp-config',
-    '--disable-slash-commands', '--no-session-persistence', '--model', model, '--output-format', 'text']
+  if (id === 'claude') return ['-p', ...(account ? [] : ['--bare']), '--restricted', '--tools', '', '--strict-mcp-config',
+    '--disable-slash-commands', '--no-session-persistence', '--settings', '{"disableAllHooks":true}',
+    ...(model === 'default' ? [] : ['--model', model]), '--output-format', 'text']
   if (id === 'gemini') return ['generate', '--stdin', '--model', model, '--body', JSON.stringify(geminiOptions)]
   if (id === 'mistral') return ['--model', 'oscar', '--disabled-tools', '*', '--max-turns', '1', '--output', 'text', '-p']
   throw new Error('Client non pris en charge.')
 }
 
-async function cliAnswer(id, cfg, model, prompt, signal) {
-  const binary = executable(cfg.cli)
-  const info = cliMode(id, cfg, binary)
+async function cliAnswer(id, cfg, model, prompt, signal, account = false) {
+  const binary = executable(account ? clients[id].command : cfg.cli)
+  const info = account ? accountMode(id) : cliMode(id, cfg, binary)
   if (!info.ready) throw new Error(info.detail)
   const env = cliEnvironment()
-  if (keyOf(cfg) && id !== 'openai') env[cfg.keyEnv] = keyOf(cfg)
+  if (!account && keyOf(cfg) && id !== 'openai') env[cfg.keyEnv] = keyOf(cfg)
   const cwd = await mkdtemp(join(tmpdir(), 'oscar-ia-'))
   let running
   try {
+    if (account) {
+      const task = {binary,model,prompt,signal,cwd,env,activeProcesses}
+      if (id === 'gemini') return await (await import('./gemini.mjs')).geminiAnswer(task)
+      if (id === 'deepseek') return await (await import('./deepseek.mjs')).deepseekAnswer(task)
+      if (id === 'mistral') {
+        if (process.platform === 'linux') for (const k of ['XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS']) {
+          if (process.env[k]) env[k] = process.env[k]
+        }
+        return await (await import('./mistral.mjs')).mistralAnswer(task)
+      }
+    }
     if (id === 'mistral') {
       env.VIBE_HOME = cwd
       await writeFile(join(cwd, 'config.toml'), [
@@ -298,7 +457,7 @@ async function cliAnswer(id, cfg, model, prompt, signal) {
       ].join('\n'), { mode: 0o600 })
     }
     signal.throwIfAborted()
-    const execution = runFile(binary, cliArgs(id, model), {
+    const execution = runFile(binary, cliArgs(id, model, account), {
       cwd, env, signal, encoding: 'utf8', windowsHide: true, maxBuffer: byteLimit, killSignal: 'SIGKILL'
     })
     running = execution.child
@@ -308,8 +467,13 @@ async function cliAnswer(id, cfg, model, prompt, signal) {
     if (id !== 'openai') return stdout
     const events = stdout.trim().split(/\r?\n/).map(line => JSON.parse(line))
     return events.findLast(event => event.type === 'item.completed' && event.item?.type === 'agent_message')?.item.text
-  } catch {
+  } catch (error) {
     signal.throwIfAborted()
+    if (account && ((id === 'gemini' && error.oscarGeminiDiagnostic === true) ||
+        (id === 'deepseek' && error.oscarDeepseekDiagnostic === true) ||
+        (id === 'mistral' && error.oscarVibeDiagnostic === true))) throw error
+    if (account && id === 'claude') throw new Error('Claude Code · vérifie ton compte et utilise la version 2.1.248 ou ultérieure.')
+    if (account) throw new Error(info.name + ' · connexion non vérifiée. Vérifie le compte et la version du client, puis relance le test dans Oscar.')
     throw new Error(info.name + ' · requête impossible. Vérifie ta connexion, le modèle et la version du client.')
   } finally {
     activeProcesses.delete(running)
@@ -330,7 +494,8 @@ export async function ask({ id, mode, model, prompt, signal, json = false }) {
   try {
     if (mode === 'api' && cfg.models) text = await cloudAnswer(id, cfg, model, prompt, stop, json)
     else if (mode === 'local' && !cfg.models) text = await localAnswer(id, cfg, model, prompt, stop, json)
-    else if (mode === 'cli' && cfg.cli) text = await cliAnswer(id, cfg, model, prompt, stop)
+    else if (mode === 'account' && clients[id] && id !== 'openai') text = await cliAnswer(id, cfg, model, prompt, stop, true)
+    else if (mode === 'cli' && cfg.cli) text = await cliAnswer(id, cfg, model, prompt, stop, id === 'openai')
     else throw new Error('Mode non disponible pour ' + cfg.name + '.')
   } catch (error) {
     if (timer.aborted && !signal?.aborted) throw new Error(cfg.name + ' · délai de quatre minutes dépassé.')

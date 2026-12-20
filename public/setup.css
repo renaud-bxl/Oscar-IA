@@ -21,3 +21,28 @@ dialog.setupModal{width:min(640px,95vw);padding:24px 28px}
 
 .notice.external{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
 .external .path{overflow-wrap:anywhere;white-space:normal;font-size:12px}
+.agentInfo{display:grid;gap:8px;padding:15px 17px;border-radius:13px;border:1px solid #ac97ff30;background:linear-gradient(115deg,#ab97ff13,#ab97ff06)}
+.agentInfo b{display:flex;align-items:center;gap:8px;color:#ded6ff;font-size:15px}
+.agentInfo p,.agentInfo small{margin:0;line-height:1.55}
+.agentInfo svg{color:var(--lav)}
+.agentInfo p{font-size:13px}
+.agentInfo small{white-space:normal;overflow-wrap:anywhere}
+.setupBox details label{margin-top:12px}
+.setGrid .pick b{display:block;line-height:1.35}
+.setGrid .pick small{white-space:normal;line-height:1.4}
+.agentconfig .protocol{max-width:38%}
+.agentconfig .row{flex-wrap:wrap}
+.agentconfig .row b{min-width:106px}
+.catalog article h3{line-height:1.25}
+.quickAgents{border:1px solid #ad97ff38;background:linear-gradient(115deg,#ab97ff10,#ab97ff06);border-radius:14px;padding:14px 18px;gap:18px;margin:0 auto 18px}
+.home .quickAgents{max-width:780px;margin:18px auto 0}
+.setupBox .quickAgents{margin:0}
+.quickAgents .grow{min-width:215px}
+.quickAgents .grow b{color:#e0d9fa}
+.quickAgents small,.agentResults small{display:block;white-space:normal;line-height:1.45;margin:4px 0 0}
+.agentResults .row{padding-block:12px;border-bottom:1px solid var(--line)}
+.agentResults p{margin:14px 0 0}
+.verifiedAgent{color:var(--green)}
+.failedAgent{color:#ffcbab}
+.signIn{color:#d5c9ff;border-color:#ac97ff55;white-space:nowrap}
+.signIn[hidden]{display:none}

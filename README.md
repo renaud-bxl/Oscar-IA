@@ -37,7 +37,8 @@ Choose **Try without a key** during setup. In the photo portfolio demo, a review
 
 ### Bring your own models
 
-- **OpenAI, Claude, Gemini, Meta Muse, Mistral and DeepSeek** support API access. Compatible command-line clients have separate connection options. Manual transfer works with chat apps. A desktop subscription does not guarantee automated API access.
+- **Connect in one click.** Choose **Connect my AI agents** on the home screen. Oscar tests detected clients without sharing project data and adds those that respond to your default team. If prompted, choose **Sign in** to approve access with the provider. Tests may count against your quota.
+- **No key to enter in Oscar** when a supported client is installed and signed in. Oscar can work with Codex, Claude Code, Antigravity, DeepSeek Harness and Vibe ACP. The last two integrations are experimental. A desktop app alone does not confirm access. APIs remain available for OpenAI, Claude, Gemini, Meta Muse, Mistral and DeepSeek.
 - **Oscar Local** runs GGUF models through llama.cpp. Browse 15 models by use case, compare estimated memory needs, review licenses and verify downloads. You can also use **Ollama** or **LM Studio**.
 - **Guided connections** work inside a project. Test a service, opt into system-protected key storage where available and review task assignments before production.
 
@@ -71,7 +72,8 @@ Choisis **Découvrir sans clé** au démarrage. Dans la démo du portfolio photo
 
 ### Choisir ses IA
 
-- **OpenAI, Claude, Gemini, Meta Muse, Mistral et DeepSeek** sont accessibles par API. Des clients en ligne de commande compatibles et un transfert manuel complètent les options. Un abonnement à une application ne garantit pas l’accès automatique à son API.
+- **Connexion en un clic.** Sur l’accueil, clique sur **Connecter mes IA**. Oscar teste les clients détectés sans transmettre les données du projet et ajoute ceux qui répondent à ton équipe par défaut. Si nécessaire, clique sur **Se connecter** pour valider l’accès chez le fournisseur. Les tests peuvent consommer du quota.
+- **Aucune clé à saisir dans Oscar** si le client compatible est installé et connecté. Oscar prend en charge Codex, Claude Code, Antigravity, DeepSeek Harness et Vibe ACP. Les deux dernières intégrations sont expérimentales. Détecter une app ne confirme pas l’accès au compte. Le mode API reste disponible pour OpenAI, Claude, Gemini, Meta Muse, Mistral et DeepSeek.
 - **Oscar Local** utilise llama.cpp pour exécuter des modèles GGUF. Le catalogue compare 15 modèles, estime leurs besoins en mémoire, indique leurs licences et vérifie les téléchargements. **Ollama** et **LM Studio** sont également pris en charge.
 - **La connexion guidée** est accessible dans chaque projet. Teste un service, choisis si le système doit mémoriser ta clé quand son coffre est disponible et vérifie les rôles avant la production.
 

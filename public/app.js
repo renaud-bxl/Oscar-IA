@@ -78,13 +78,20 @@ function cards(list){
   return '<div class="panel">'+list.map(x=>btn('open','<span class="tile">'+icon('folder',20)+'</span><span class="grow"><b>'+e(x.name)+'</b><small>'+e(x.root)+'</small></span>'+avatars(x.team)+(x.demo?badge('Simulation'):'')+badge(x.status)+'<time>'+e(x.updated?date(x.updated):'')+'</time>'+icon('chev',16),'','line',x.id)).join('')+'</div>'
 }
 const ready=a=>a.modes.some(m=>m.ready&&m.id!=='relay')
-const activeLabel=()=>ai.filter(ready).length
+function accountSummary(){
+  const clients=ai.filter(a=>accountOf(a)?.ready)
+  const verified=clients.filter(a=>{const m=accountOf(a);return tested.has([a.id,m.id,m.defaultModel].join('|'))})
+  if(verified.length)return L('Connexions vérifiées','Verified connections','Geverifieerde verbindingen')+' · '+verified.length
+  if(clients.length)return L('Agents détectés','Agents detected','Gevonden agenten')+' · '+clients.length
+  return L('Configurer mes IA','Set up AI services','AI instellen')
+}
 function home(){
   return '<div class="hero"><canvas id="orb" aria-hidden="true"></canvas><div><h1>Que veux-tu créer ?</h1><p>Décris ton projet. Choisis tes IA.<br>Oscar coordonne le travail et la relecture.</p></div></div>'+
   '<div class="composer"><textarea id="idea" maxlength="4000" aria-label="Description du projet" placeholder="Par exemple, crée un site pour mon studio photo avec une galerie et un formulaire de réservation…">'+e(homeDraft)+'</textarea><div class="row spread wrap">'+
-  btn('connections',avatars((activeLabel()?ai.filter(ready):ai).slice(0,4))+(activeLabel()?activeLabel()+' IA configurée'+(activeLabel()>1?'s':''):'Configurer mes IA')+icon('chev',14),'','quiet facesBtn')+
+  btn('connections',avatars((ai.some(ready)?ai.filter(ready):ai).slice(0,4))+accountSummary()+icon('chev',14),'','quiet facesBtn')+
   btn('new','Continuer '+icon('arrow'),'','primary')+'</div></div>'+
   '<div class="suggestions">'+['Site web','Application','Campagne','Automatisation'].map((x,i)=>btn('suggest',x,'','pill',i)).join('')+'</div>'+
+  quickOffer()+
   '<div class="section"><h2>Prise en main</h2></div><div class="duo">'+
   btn('demo','<canvas id="hills"></canvas><div><small>Démo hors ligne</small><h3>Portfolio photo</h3><span class="link">'+icon('play',15)+' Lancer la simulation</span></div>','','demoCard panel')+
   btn('page','<div class="row"><span class="tile">'+icon('cpu',22)+'</span><div class="grow"><h3>Oscar Local</h3><small>'+e(hw?.cpu||'Analyse de la machine…')+(hw?' · '+Math.round(hw.ram)+' Go':'')+'</small></div>'+icon('chev')+'</div><div class="hwstat">'+(hw?localCount():'Détection du matériel en cours')+'</div>','','localCard panel','engine')+'</div>'+
@@ -115,20 +122,35 @@ function createForm(existing=false){
   $(existing?'#root':'#name').focus()
 }
 function teamPage(){
-  return heading('Connexions IA',L('Les clés restent temporaires par défaut. Choisis Configurer pour être guidé.','Keys are temporary by default. Choose Set up for guided steps.','Sleutels zijn standaard tijdelijk. Kies Instellen voor hulp.'),btn('refresh','Actualiser','refresh')+btn('wizard',L('Assistant','Setup','Starthulp'),'star','primary'))+
-  '<div class="notice">'+icon('lock')+'<span>Une application installée ne donne pas toujours accès à son abonnement. Oscar utilise les interfaces prises en charge. La connexion est vérifiée lors d’un test ou d’une mission.</span></div>'+
-  '<div class="catalog">'+ai.map(a=>'<article class="panel"><div class="row">'+avatar(a.id)+'<h3 class="grow">'+e(a.name)+'</h3>'+(a.desktop?badge('App détectée'):'')+'</div>'+
-    a.modes.map(m=>'<div class="mode"><b><i class="dot '+(m.ready?'':'off')+'"></i>'+e(m.name)+'</b><small>'+e(m.detail)+'</small></div>').join('')+
-    '<footer>'+btn('connect',L('Configurer','Set up','Instellen'),'','primary',a.id)+(a.keyEnv?btn('key','Clé','key','',a.id):'')+(a.id==='oscar'?btn('page','Moteur local','cpu','','engine'):'')+btn('probe','Tester','activity','quiet',a.id,!ready(a)?'disabled':'')+'</footer></article>').join('')+'</div>'
+  const connected=ai.filter(a=>accountOf(a)?.ready)
+  const desktop=ai.filter(a=>a.desktop&&accountOf(a))
+  return heading('Connexions IA',L('Tout le travail se fait dans Oscar. Teste les agents détectés ou choisis une API.','All work happens in Oscar. Test the agents found or select an API.','Alles gebeurt in Oscar. Test de gevonden agenten of kies een API.'),btn('refresh','Actualiser','refresh')+btn('agents',L('Composer mon équipe','Build my team','Team samenstellen'),'team','primary'))+
+  quickOffer()+
+  (desktop.length?'<div class="notice row wrap">'+avatars(desktop)+'<div class="grow"><b>'+L('Applications détectées','Apps detected','Gevonden apps')+' · '+desktop.length+'</b><small>'+desktop.map(a=>e(a.desktopName||a.name)).join(' · ')+'</small></div><b>'+L('Agents détectés','Agents detected','Gevonden agenten')+' · '+connected.length+'</b></div>':'')+
+  '<div class="catalog">'+[...ai].sort((a,b)=>Number(!!accountOf(b)?.ready)-Number(!!accountOf(a)?.ready)||Number(b.desktop)-Number(a.desktop)).map(a=>{
+    const account=accountOf(a), current=chooseMode(a)
+    const verified=tested.has([a.id,current.id,current.defaultModel].join('|'))
+    const text=current.account?(current.ready?
+      L('Les réponses arrivent dans Oscar avec la connexion de cet agent.','Replies arrive in Oscar through this agent’s sign-in.','Antwoorden komen in Oscar via de aanmelding van deze agent.'):
+      L('Le connecteur doit être installé séparément.','Install the client separately.','Installeer de client afzonderlijk.')):tr(current.detail)
+    return '<article class="panel"><div class="row">'+avatar(a.id)+'<h3 class="grow">'+e(providerName(a))+'</h3>'+(a.desktop?badge('App détectée'):'')+'</div>'+
+    '<div class="mode"><b><i class="dot '+(verified?'':'off')+'"></i>'+e(modeName(current))+'</b><small>'+e(text)+'</small></div>'+
+    (account&&current.account&&current.ready?'<small>'+e(verified?L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd'):clientLabel(account))+'</small>':'')+
+    '<footer class="wrap">'+btn('connect',L('Configurer','Set up','Instellen'),'','primary',a.id)+(a.keyEnv&&(keyring.ids.includes(a.id)||a.modes.some(m=>m.id==='api'&&m.ready))?btn('key','Clé','key','',a.id):'')+(a.id==='oscar'?btn('page','Moteur local','cpu','','engine'):'')+(ready(a)?btn('probe','Tester','activity','quiet',a.id):'')+'</footer></article>'
+  }).join('')+'</div>'
 }
-function chooseMode(a,t){return a.modes.find(m=>m.id===t?.mode)||a.modes.find(m=>m.ready&&m.id!=='relay')||a.modes[0]}
+function chooseMode(a,t){
+  const modes=connectionModes(a)
+  return modes.find(m=>m.id===t?.mode)||modes.find(m=>m.ready)||modes[0]
+}
 function agentConfig(a,t,check=true){
-  if(!check)a={...a,modes:a.modes.filter(m=>m.id!=='relay')}
-  const m=chooseMode(a,t),name=t?.model||m.defaultModel
+  const modes=connectionModes(a)
+  const m=chooseMode(a,t),name=t?.mode===m.id?t.model:m.defaultModel
   const options=m.models.map(v=>'<option value="'+e(v)+'" '+(name===v?'selected':'')+'>'+e(v)+'</option>').join('')
-  return '<div class="agentconfig" data-id="'+a.id+'"><div class="row">'+(check?'<input type="checkbox" aria-label="'+e(a.name)+'" '+(t?'checked':'')+'>':'')+avatar(a.id)+'<b class="grow">'+e(a.name)+'</b>'+
-    '<select aria-label="Connexion" class="protocol">'+a.modes.map(x=>'<option value="'+x.id+'" '+(m===x?'selected':'')+'>'+e(x.name)+'</option>').join('')+'</select>'+
-    (m.id==='local'?'<select class="model" aria-label="Modèle">'+(options||'<option value="">Aucun modèle</option>')+'</select>':'<input class="model" aria-label="Modèle" value="'+e(name)+'" list="models-'+a.id+'"><datalist id="models-'+a.id+'">'+options+'</datalist>')+'</div><small><i class="dot '+(m.ready?'':'off')+'"></i>'+e(m.detail)+'</small></div>'
+  const detail=m.account?(m.installed?L('Agent dans Oscar · compte à vérifier','Agent in Oscar · check sign-in','Agent in Oscar · aanmelding controleren'):clientLabel(m)):tr(m.detail)
+  return '<div class="agentconfig" data-id="'+a.id+'"><div class="row">'+(check?'<input type="checkbox" aria-label="'+e(a.name)+'" '+(t?'checked':'')+'>':'')+avatar(a.id)+'<b class="grow">'+e(providerName(a))+'</b>'+
+    '<select aria-label="Connexion" class="protocol">'+modes.map(x=>'<option value="'+x.id+'" '+(m===x?'selected':'')+'>'+e(modeName(x))+'</option>').join('')+'</select>'+
+    (m.id==='local'?'<select class="model" aria-label="Modèle">'+(options||'<option value="">Aucun modèle</option>')+'</select>':m.account&&m.models.length===1?'<input class="model" type="hidden" value="'+e(name)+'">':'<input class="model" aria-label="Modèle" value="'+e(name)+'" list="models-'+a.id+'"><datalist id="models-'+a.id+'">'+options+'</datalist>')+'</div><small><i class="dot '+(m.ready?'':'off')+'"></i>'+e(detail)+'</small></div>'
 }
 function readTeam(){
   return all('.agentconfig').filter(x=>!x.querySelector('[type=checkbox]')||x.querySelector('[type=checkbox]').checked).map(x=>({id:x.dataset.id,mode:x.querySelector('.protocol').value,model:x.querySelector('.model').value.trim()}))
@@ -161,7 +183,7 @@ function mission(){
   const title='<div class="heading spread"><div><h1>'+e(p.name)+'</h1><small class="path">'+icon('folder',15)+e(p.root)+'</small></div><div class="row">'+btn('page','Cerveau','brain','','brain')+
     (busy?btn('cancel','Arrêter','stop','danger'):reconnect?btn('reconnect',L('Reconnecter','Reconnect','Opnieuw verbinden'),'key','primary',unavailable[0].id):!p.demo&&p.team.length<2&&p.team[0]?.mode!=='local'?btn('projectWizard','Composer l’équipe','team','primary'):btn('run',p.demo?'Simuler à nouveau':'Lancer la mission','play','primary'))+'</div></div>'
   const brief=(reconnect?'<div class="notice">'+L('Connexion à vérifier','Check the connection','Controleer de verbinding')+' · '+unavailable.map(t=>e(t.name)).join(', ')+'</div>':'')+'<div class="panel inset"><div class="spread row"><h3>'+(p.demo?'Scénario de démonstration':'Mission')+'</h3>'+(!p.demo&&!busy?btn('configure','Modifier','edit','quiet'):'')+'</div><p class="pre">'+e(p.brief)+'</p><div class="row wrap">'+
-    p.team.map(a=>'<span class="chip">'+avatar(a.id)+e(a.name)+' <small>'+e(a.model)+'</small></span>').join('')+
+    p.team.map(a=>'<span class="chip">'+avatar(a.id)+e(a.name)+' <small>'+e(a.model==='default'?accountOf(agent(a.id))?.name||a.model:a.model)+'</small></span>').join('')+
     (!p.team.length?'<small>'+L('Choisis deux IA ou un modèle local pour démarrer.','Choose two AI services or one local model to get started.','Kies twee AI-diensten of één lokaal model om te starten.')+'</small>':'')+'</div></div>'
   if(!s)return title+brief+empty('Prêt à planifier','Oscar affichera ici les candidatures, la répartition des tâches et les contrôles.')
   const select='<select id="session" aria-label="Historique">'+p.sessions.map((v,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>Mission '+(p.sessions.length-i)+' · '+date(v.date)+'</option>').join('')+'</select>'
@@ -232,7 +254,7 @@ function graphClick(n){
   }else{idx=0;tab=n.type==='task'?'tasks':'log';change('project').catch(error)}
 }
 function help(){
-  modal('Guide de démarrage','<h3>1. Découvrir Oscar</h3><p>La simulation Portfolio photo montre une mission avec trois rôles fictifs, une correction et deux fichiers. Elle ne dépense aucun crédit.</p><h3>2. Préparer tes IA</h3><p>Dans Connexions IA, teste une clé ou un client installé. Pour un modèle GGUF, ouvre Oscar Local puis active-le.</p><h3>3. Créer une mission</h3><p>Choisis un dossier et une équipe. Le premier modèle propose un plan. Chaque IA évalue ses compétences et Oscar répartit la production et le contrôle. Deux reprises sont possibles par tâche.</p><h3>4. Conserver et vérifier</h3><p>Seules les notes cochées sont partagées. Les résultats restent dans le dossier du projet. Vérifie le contenu des fichiers avant de les utiliser. Relancer crée une nouvelle mission indépendante.</p><small>Oscar IA · version de test 0.1 · 100 % local si tu choisis exclusivement des modèles hors ligne.</small>',btn('close','Compris','check','primary'))
+  modal('Guide de démarrage','<h3>1. Découvrir Oscar</h3><p>La simulation Portfolio photo montre une mission avec trois rôles fictifs, une correction et deux fichiers. Elle ne dépense aucun crédit.</p><h3>2. Préparer tes IA</h3><p>Dans Connexions IA, teste les agents détectés. Les échanges se font dans Oscar. Pour un modèle GGUF, ouvre Oscar Local puis active-le.</p><h3>3. Créer une mission</h3><p>Choisis un dossier et une équipe. Le premier modèle propose un plan. Chaque IA évalue ses compétences et Oscar répartit la production et le contrôle. Deux reprises sont possibles par tâche.</p><h3>4. Conserver et vérifier</h3><p>Seules les notes cochées sont partagées. Les résultats restent dans le dossier du projet. Vérifie le contenu des fichiers avant de les utiliser. Relancer crée une nouvelle mission indépendante.</p><small>Oscar IA · version de test 0.1 · 100 % local si tu choisis exclusivement des modèles hors ligne.</small>',btn('close','Compris','check','primary'))
 }
 function render(){
   if(page==='home'&&$('#idea'))homeDraft=$('#idea').value
@@ -312,6 +334,8 @@ async function act(a,v){
   switch(a){
     case 'close':return close()
     case 'page':return change(v)
+    case 'quickConnect':return quickConnect()
+    case 'agents':return wizard(null,null,3)
     case 'wizard':return wizard()
     case 'connect':return wizard(v)
     case 'reconnect':await refresh();return wizard(agent(v)?v:null,{id:p.id,brief:p.brief,team:p.team})
@@ -342,7 +366,9 @@ async function act(a,v){
     }
     case 'probe':return modal('Tester '+agent(v).name,agentConfig(agent(v),null,false)+'<p>Un court message de test sera envoyé au modèle sélectionné. Des frais peuvent s’appliquer.</p>',btn('doProbe','Envoyer le test','activity','primary'))
     case 'doProbe':{
-      const result=await rpc('probe',{agent:readTeam()[0]})
+      const entry=readTeam()[0],result=await rpc('probe',{agent:entry})
+      tested.add([entry.id,entry.mode,entry.model].join('|'))
+      if(page==='team')render()
       return modal('Réponse reçue','<p>'+e(result)+'</p>',btn('close','Terminé'))
     }
     case 'configure':return configure()

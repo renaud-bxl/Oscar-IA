@@ -5,7 +5,7 @@ import {createInterface} from 'node:readline'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {application} from './core.mjs'
-import {providers,ask} from './providers.mjs'
+import {providers,ask,installVibe,authorizeAgent} from './providers.mjs'
 import {run} from './workflow.mjs'
 import * as store from './store.mjs'
 import * as engine from './engine.mjs'
@@ -24,6 +24,11 @@ async function pick(action){
 }
 const handle=application({providers,ask,run,engine,pick})
 const docs=new Map(Object.entries({
+  'agent-openai':'https://developers.openai.com/codex/auth/',
+  'agent-claude':'https://code.claude.com/docs/en/setup',
+  'agent-gemini':'https://antigravity.google/docs/cli/',
+  'agent-mistral':'https://docs.mistral.ai/vibe/code/use-vibe-in-other-ides',
+  'agent-deepseek':'https://github.com/deepseek-ai/deepseek-harness',
   openai:'https://platform.openai.com/api-keys',claude:'https://console.anthropic.com/settings/keys',
   gemini:'https://aistudio.google.com/apikey',muse:'https://dev.meta.ai/docs/quickstart',
   mistral:'https://console.mistral.ai/api-keys',deepseek:'https://platform.deepseek.com/api_keys',
@@ -32,6 +37,12 @@ const docs=new Map(Object.entries({
 }))
 async function request(data){
   try{
+    if(data.action==='authorizeAgent' && !process.argv.includes('--web')){
+      return {id:data.id,value:await authorizeAgent(data.payload?.id)}
+    }
+    if(data.action==='installVibe' && !process.argv.includes('--web')){
+      return {id:data.id,value:await installVibe()}
+    }
     if(['catalog','download','progress','cancelDownload','modelLink'].includes(data.action)){
       if(data.action==='modelLink'){
         const url=store.source(data.payload?.id)
