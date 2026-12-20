@@ -90,7 +90,7 @@ jobs:
           app="$RUNNER_TEMP/Oscar-IA.app"
           bash mac/build.sh "$app"
           codesign --verify --strict --deep "$app"
-          lipo -verify_arch arm64 "$app/Contents/MacOS/OscarIA"
+          lipo "$app/Contents/MacOS/OscarIA" -verify_arch arm64
           cmp "$OSCAR_NODE" "$app/Contents/Resources/runtime/node"
           cmp "$OSCAR_NODE_LICENSE" "$app/Contents/Resources/runtime/LICENSE"
           bash mac/installer.sh "$app" "$RUNNER_TEMP/installer"
