@@ -8,10 +8,10 @@ try {
     $version = & $node.Source --version
     if ($LASTEXITCODE -ne 0 -or $version -notmatch '^v(\d+)\.' -or [int]$Matches[1] -lt 22) { throw $hint }
 
-    $dest = Join-Path $env:LOCALAPPDATA 'Oscar-IA-G'
+    $dest = Join-Path $env:LOCALAPPDATA 'Oscar-IA'
     $programs = [Environment]::GetFolderPath([Environment+SpecialFolder]::Programs)
     if (-not $programs) { throw 'Menu non disponible. Start menu unavailable.' }
-    $link = Join-Path $programs 'Oscar IA - G.lnk'
+    $link = Join-Path $programs 'Oscar IA.lnk'
     if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath $link)) {
         throw 'Dossier ou raccourci existant. Aucun remplacement. Existing folder or shortcut left untouched.'
     }
@@ -25,11 +25,11 @@ try {
     $shortcut.Arguments = 'bridge.mjs --web'
     $shortcut.WorkingDirectory = Join-Path $dest 'app'
     $shortcut.IconLocation = (Join-Path $dest 'icon.ico') + ',0'
-    $shortcut.Description = 'Oscar IA - G'
+    $shortcut.Description = 'Oscar IA'
     $shortcut.Save()
     [IO.File]::Move($temp, $link)
-    Write-Host "Oscar IA - G est disponible dans le menu Demarrer."
-    Write-Host "Oscar IA - G is available in the Start menu."
+    Write-Host "Oscar IA est disponible dans le menu Demarrer."
+    Write-Host "Oscar IA is available in the Start menu."
     Write-Host $dest
     exit 0
 } catch {

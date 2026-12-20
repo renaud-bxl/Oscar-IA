@@ -17,7 +17,7 @@ try {
   fs.mkdirSync(home)
   run(process.execPath,[path.join(here,'package.mjs'),temp])
   for (const platform of ['Windows','Linux']) {
-    const dir = path.join(temp,'Oscar-IA-G-'+platform+'-portable')
+    const dir = path.join(temp,'Oscar-IA-'+platform+'-portable')
     run('unzip',['-q',dir+'.zip','-d',temp])
     const inventory = JSON.parse(read(path.join(dir,'files.json')))
     for (const [file, hash] of Object.entries(inventory)) {
@@ -32,7 +32,7 @@ try {
       const cmd = read(path.join(dir,'Install.cmd'))
       const start = read(path.join(dir,'Start.cmd'))
       assert.match(cmd,/powershell\.exe".*-File "%~dp0Install.ps1"/)
-      assert.match(ps,/\$env:LOCALAPPDATA 'Oscar-IA-G'/)
+      assert.match(ps,/\$env:LOCALAPPDATA 'Oscar-IA'/)
       assert.match(ps,/\.CreateShortcut\(/)
       assert.match(ps,/\.Arguments = 'bridge.mjs --web'/)
       assert.match(ps,/\.WorkingDirectory = Join-Path \$dest 'app'/)
@@ -43,8 +43,8 @@ try {
       console.log('Windows: archive, checksums, application JS, PowerShell and CMD structure OK. No Windows execution.')
       continue
     }
-    const dest = path.join(home,'.local','share','oscar-ia-g')
-    const shortcut = path.join(home,'.local','share','applications','oscar-ia-g.desktop')
+    const dest = path.join(home,'.local','share','oscar-ia')
+    const shortcut = path.join(home,'.local','share','applications','oscar-ia.desktop')
     const shell = (opts={}) => spawnSync('/bin/sh',['install.sh'],{env,cwd:dir,encoding:'utf8',...opts})
     const fakeBin = path.join(temp,'bin')
     fs.mkdirSync(fakeBin)

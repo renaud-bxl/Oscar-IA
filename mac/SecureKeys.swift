@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-// Dedicated to Oscar IA - G. Never enumerate or return other applications' secrets.
+// Dedicated to Oscar IA. Never enumerate or return other applications' secrets.
 enum SecureKeys {
     static let service = "be.oscaria.desktop.oscar-g.v1"
     static let names = ["openai":"OPENAI_API_KEY","claude":"ANTHROPIC_API_KEY","gemini":"GEMINI_API_KEY",

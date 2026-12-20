@@ -7,8 +7,8 @@ if ! command -v node >/dev/null 2>&1 || ! node -e "process.exit(Number(process.v
     exit 1
 fi
 : "${HOME:?HOME required}"
-dest="$HOME/.local/share/oscar-ia-g"
-link="$HOME/.local/share/applications/oscar-ia-g.desktop"
+dest="$HOME/.local/share/oscar-ia"
+link="$HOME/.local/share/applications/oscar-ia.desktop"
 if [ -e "$dest" ] || [ -L "$dest" ] || [ -e "$link" ] || [ -L "$link" ]; then
     echo 'Dossier ou raccourci existant. Aucun remplacement. Existing folder or shortcut left untouched.' >&2
     exit 1
@@ -25,7 +25,7 @@ if (!path.isAbsolute(dest) || /[\x00-\x1f"\x60$%\\]/.test(dest + process.execPat
 await import('./copy.mjs')
 fs.mkdirSync(path.dirname(link), {recursive:true})
 const desktop = [
-  '[Desktop Entry]', 'Type=Application', 'Name=Oscar IA - G',
+  '[Desktop Entry]', 'Type=Application', 'Name=Oscar IA',
   'Comment=Local AI project workspace', 'Comment[fr]=Atelier local de projets IA',
   'Exec="' + process.execPath + '" bridge.mjs --web',
   'Path=' + dest + '/app', 'Terminal=true', 'Categories=Development;',
@@ -33,4 +33,4 @@ const desktop = [
 ].join('\n')
 fs.writeFileSync(link, desktop, {flag:'wx',mode:0o700})
 JS
-printf '%s\n' 'Ouvre Oscar IA - G dans le menu des applications.' 'Open Oscar IA - G from the applications menu.' "$dest"
+printf '%s\n' 'Ouvre Oscar IA dans le menu des applications.' 'Open Oscar IA from the applications menu.' "$dest"

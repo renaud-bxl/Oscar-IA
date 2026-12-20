@@ -1,4 +1,4 @@
-name: Oscar IA - G beta
+name: Oscar IA beta
 
 on:
   push:
@@ -188,7 +188,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.repository == 'renaud-bxl/Oscar-IA-G' && github.ref == 'refs/heads/main'
+    if: github.repository == 'renaud-bxl/Oscar-IA' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -237,4 +237,4 @@ jobs:
           Choose the Windows x64, Apple Silicon macOS or Linux x64 file. The Node.js runtime is included. On Linux, mark the AppImage as executable. Verify downloads against SHA256SUMS.txt. The demo runs offline. Remote providers may bill requests.
           NOTES
           gh release create "$tag" release/Oscar-IA-* release/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --latest --title "Oscar IA - G · $tag · BETA" --notes-file notes.md
+            --target "$GITHUB_SHA" --latest --title "Oscar IA · $tag · BETA" --notes-file notes.md

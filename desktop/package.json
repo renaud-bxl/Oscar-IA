@@ -2,7 +2,7 @@
   "name": "oscar-ia-desktop",
   "version": "0.1.0",
   "description": "Atelier de projets multi-IA et mémoire locale",
-  "author": "Oscar IA - G",
+  "author": "Oscar IA",
   "private": true,
   "main": "main.cjs",
   "engines": { "node": ">=22.12.0" },

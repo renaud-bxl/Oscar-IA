@@ -1,11 +1,11 @@
-Oscar IA - G  |  Windows  |  Édition locale pour navigateur
+Oscar IA  |  Windows  |  Édition locale pour navigateur
 
 FRANÇAIS
 
 1. Extrais tout le ZIP. Node.js 22 ou plus récent doit être disponible.
    Si besoin, installe la version LTS depuis https://nodejs.org/ et relance.
 2. Double-clique sur Install.cmd. L’installation concerne ton compte Windows.
-   Ouvre ensuite Oscar IA - G dans le menu Démarrer.
+   Ouvre ensuite Oscar IA dans le menu Démarrer.
 3. Garde la console ouverte. Si ton navigateur ne s’ouvre pas, copie le lien
    de session affiché dans la console. Garde ce lien privé. Ctrl+C arrête Oscar.
 
@@ -19,14 +19,14 @@ Le contrôle des autres fenêtres reste limité à la démonstration intégrée.
 
 Aucun dossier ou raccourci existant n’est remplacé. Pour désinstaller, ferme
 Oscar puis retire uniquement son raccourci du menu Démarrer et son dossier
-%LOCALAPPDATA%\Oscar-IA-G. Garde tes projets en dehors du dossier d’installation.
+%LOCALAPPDATA%\Oscar-IA. Garde tes projets en dehors du dossier d’installation.
 
 ENGLISH
 
 1. Extract the entire ZIP. Node.js 22 or newer must be available.
    If necessary, install the LTS release from https://nodejs.org/ and retry.
 2. Double-click Install.cmd to install for your account. Then open
-   Oscar IA - G from the Start menu.
+   Oscar IA from the Start menu.
 3. Keep the console open. If the browser does not open, copy the session link
    from the console into your browser. Keep it private. Press Ctrl+C to stop.
 
@@ -39,5 +39,5 @@ Remote AI services receive the information you send them. Desktop control
 is limited to the built-in exercise.
 
 Existing folders and shortcuts are never replaced. To uninstall, close Oscar
-and remove only its Start menu shortcut and the %LOCALAPPDATA%\Oscar-IA-G
+and remove only its Start menu shortcut and the %LOCALAPPDATA%\Oscar-IA
 folder. Keep projects outside that folder.

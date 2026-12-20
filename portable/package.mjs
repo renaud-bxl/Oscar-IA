@@ -45,7 +45,7 @@ const temp = fs.mkdtempSync(path.join(output, '.portable-'))
 try {
   const ready = []
   for (const {platform,folder,extra} of releases) {
-    const name = 'Oscar-IA-G-' + platform + '-portable'
+    const name = 'Oscar-IA-' + platform + '-portable'
     const dest = path.join(output,name+'.zip')
     if (fs.existsSync(dest)) throw Error('Destination already exists: ' + dest)
     const base = path.join(temp,name)

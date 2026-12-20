@@ -1,4 +1,4 @@
-Oscar IA - G  |  Linux  |  Édition locale pour navigateur
+Oscar IA  |  Linux  |  Édition locale pour navigateur
 
 FRANÇAIS
 
@@ -6,7 +6,7 @@ FRANÇAIS
    Utilise les paquets de ta distribution ou la version LTS de https://nodejs.org/.
 2. Ouvre un terminal dans le dossier contenant install.sh et lance
    sh install.sh
-3. Ouvre Oscar IA - G depuis le menu des applications. Garde le terminal
+3. Ouvre Oscar IA depuis le menu des applications. Garde le terminal
    ouvert. Si ton navigateur ne s’ouvre pas, copie le lien de session affiché
    dans le terminal. Garde ce lien privé. Ctrl+C arrête Oscar.
 
@@ -27,7 +27,7 @@ ENGLISH
    your distribution packages or the LTS release from https://nodejs.org/.
 2. Open a terminal in the folder containing install.sh and run
    sh install.sh
-3. Open Oscar IA - G from the applications menu. Keep the terminal open.
+3. Open Oscar IA from the applications menu. Keep the terminal open.
    If your browser does not open, copy the session link from the terminal
    into your browser. Keep it private. Press Ctrl+C to stop.
 
@@ -40,5 +40,5 @@ is limited to the built-in exercise. Zenity is optional for folder selection.
 The installer refuses to replace existing folders or shortcuts. To uninstall,
 close Oscar and remove only the following two items. Store projects elsewhere.
 
-~/.local/share/oscar-ia-g
-~/.local/share/applications/oscar-ia-g.desktop
+~/.local/share/oscar-ia
+~/.local/share/applications/oscar-ia.desktop
