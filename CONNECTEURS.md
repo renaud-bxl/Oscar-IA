@@ -1,6 +1,6 @@
 # Brancher les IA dans OSCAR IA
 
-Configure les clés dans OSCAR pour la session en cours ou lance le serveur avec les variables d’environnement ci-dessous. OSCAR ne sauvegarde aucune clé dans le projet. Un nom de modèle est proposé pour chaque API. Tu peux le remplacer par un identifiant autorisé sur ton compte. L’inventaire vérifie la présence de la clé ou du programme. Il ne valide ni le compte, ni le quota, ni le modèle avant le premier appel.
+Configure les clés dans OSCAR pour la session en cours ou lance le serveur avec les variables d’environnement ci-dessous. Dans les applications de bureau, la mémorisation est facultative. Oscar utilise le trousseau sur macOS ou le stockage protégé du système via Electron sur Windows et Linux quand il est disponible. La version navigateur reste limitée à la session. Pour retirer une clé enregistrée, ouvre Connexions IA puis Clé. Oscar ne sauvegarde aucune clé dans le projet. Un nom de modèle est proposé pour chaque API. Tu peux le remplacer par un identifiant autorisé sur ton compte. L’inventaire vérifie la présence de la clé ou du programme. Il ne valide ni le compte, ni le quota, ni le modèle avant le premier appel.
 
 | IA | Variable pour l’API | Autre mode pris en charge |
 | --- | --- | --- |

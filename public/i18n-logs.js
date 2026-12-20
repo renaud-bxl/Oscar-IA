@@ -1,5 +1,9 @@
 // Fixed interface and demo strings only. Leave authors' work and user notes intact.
 window.logWords = {
+  'Plan en attente de validation.':['Plan awaiting approval.','Plan wacht op goedkeuring.'],
+  'Plan incomplet.':['Incomplete plan.','Onvolledig plan.'],
+  'Choisis deux rôles distincts dans l’équipe pour chaque tâche.':['Choose two distinct team members per task.','Kies twee verschillende teamleden per taak.'],
+
   'Répertoire invalide ou lien symbolique.': ['Invalid directory or symbolic link.', 'Ongeldige map of symbolische link.'],
   'Fichier OSCAR illisible ou trop volumineux.': ['The OSCAR file is unreadable or too large.', 'Het OSCAR-bestand is onleesbaar of te groot.'],
   'Historique plein. Crée un nouveau projet.': ['History is full. Create a new project.', 'De geschiedenis is vol. Maak een nieuw project aan.'],

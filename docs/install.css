@@ -59,3 +59,8 @@
   .os-tabs button svg {display:none}
   .instructions,.package {padding:21px 17px}
 }
+.package .checksum {display:block;text-align:center;font-size:13px;font-weight:510;color:#c9b9ff;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
+.package .checksum:hover {color:#eee8ff}
+#checksum-command:empty {display:none}
+[data-system=mac]:not([data-format=ZIP]) .zip-instructions,[data-system=mac][data-format=ZIP] .dmg-instructions {display:none}
+.shell-label {display:block;margin-top:14px;color:#c5b9eb;font-weight:550;font-size:13px}

@@ -15,6 +15,7 @@ import Darwin
     private let writer = DispatchQueue(label: "oscar.writer")
     private var pending: [String: Reply] = [:]
     private var closing = false
+    private var storedKeys = Set<String>()
     private var panelOpen = false
     private let pilot = Pilot()
 
@@ -137,6 +138,12 @@ import Darwin
             return false
         }
         env["PATH"] = paths.joined(separator: ":")
+        for (name, variable) in SecureKeys.names {
+            if let key = SecureKeys.read(name) {
+                env[variable] = key
+                storedKeys.insert(name)
+            }
+        }
         let child = Process(), output = Pipe()
         child.environment = env
         child.executableURL = binary
@@ -190,7 +197,7 @@ import Darwin
                                replyHandler: @escaping @MainActor (Any?, String?) -> Void) {
         guard !closing, message.webView === web, message.frameInfo.isMainFrame,
               trusted(message.frameInfo.request.url), let request = message.body as? [String: Any],
-              let action = request["action"] as? String else { return replyHandler(nil, "Requête refusée.") }
+              var action = request["action"] as? String else { return replyHandler(nil, "Requête refusée.") }
         if ["windows","observe","perform"].contains(action) {
             return pilot.handle(action, request["payload"] as? [String: Any] ?? [:], reply: replyHandler)
         }
@@ -200,13 +207,34 @@ import Darwin
         guard node?.isRunning == true else { return replyHandler(nil, "Moteur indisponible.") }
         guard pending.count < 128 else { return replyHandler(nil, "Trop de requêtes simultanées.") }
         let id = UUID().uuidString
-        let json: [String: Any] = ["id": id, "action": action, "payload": request["payload"] ?? [:]]
+        if action == "keyStatus" {
+            return replyHandler(["enabled":true, "ids":Array(storedKeys)],nil)
+        }
+        var payload=request["payload"] as? [String:Any] ?? [:]
+        var callback:Reply = replyHandler
+        if action == "keyStore" || action == "keyForget" {
+            guard let name=payload["id"] as? String, SecureKeys.names[name] != nil else {return replyHandler(nil,"Unknown provider")}
+            let save=action=="keyStore"
+            let key=(payload["key"] as? String ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
+            guard !save || !key.isEmpty else {return replyHandler(nil,"Empty key")}
+            action="key"
+            payload=["id":name,"key":save ? key : ""]
+            callback = { [weak self] value, problem in
+                if let problem {return replyHandler(nil,problem)}
+                guard SecureKeys.update(name,value:save ? key : nil) else {
+                    return replyHandler(nil,"Keychain unavailable · Trousseau indisponible · Sleutelhanger niet beschikbaar")
+                }
+                if save {self?.storedKeys.insert(name)} else {self?.storedKeys.remove(name)}
+                replyHandler(true,nil)
+            }
+        }
+        let json: [String: Any] = ["id":id, "action":action,"payload":payload]
         guard JSONSerialization.isValidJSONObject(json),
               var bytes = try? JSONSerialization.data(withJSONObject: json) else {
             return replyHandler(nil, "Requête incorrecte.")
         }
         bytes.append(10)
-        pending[id] = replyHandler
+        pending[id] = callback
         let handle = input.fileHandleForWriting
         writer.async { [bytes] in
             do { try handle.write(contentsOf: bytes) } catch {

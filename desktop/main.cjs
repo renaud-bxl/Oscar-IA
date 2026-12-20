@@ -1,15 +1,19 @@
 'use strict'
-const {app, BrowserWindow, dialog, ipcMain, Menu, protocol, session} = require('electron')
+const {app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, safeStorage} = require('electron')
 const path = require('node:path')
 const policy = require('./policy.cjs')
 const {launch} = require('./transport.cjs')
+const {createVault} = require('./vault.cjs')
 
-let window, bridge, quitting = false, picking = false
+let window, bridge, keys, quitting = false, picking = false
 
 async function request(event, action, payload) {
   if (!policy.trusted(event, window) || quitting) return {error:'Accès refusé.'}
   try {
     policy.validate(action, payload)
+    if (['keyStatus','keyStore','keyForget','key'].includes(action)) {
+      return {value:await keys.request(action,payload)}
+    }
     if (action === 'folder' || action === 'gguf') {
       if (picking) throw Error('Une sélection est déjà ouverte.')
       picking = true
@@ -31,6 +35,9 @@ async function start() {
   const isolated = session.fromPartition('oscar-ui', {cache:false})
   policy.secureSession(isolated, root)
   bridge = launch(root)
+  keys = createVault({directory:app.getPath('userData'),storage:safeStorage,bridge})
+  await keys.restore()
+  if (quitting) return
   ipcMain.handle('oscar:request', request)
   window = new BrowserWindow({
     title:'Oscar IA', width:1380, height:920, minWidth:860, minHeight:600,
@@ -64,7 +71,7 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault()
     if (quitting) return
     quitting = true
-    bridge.close().finally(() => { bridge = null; app.quit() })
+    Promise.resolve(keys?.settled()).then(() => bridge.close()).finally(() => { bridge = null; app.quit() })
   })
   app.whenReady().then(start).catch(() => {
     dialog.showErrorBox('Oscar IA', 'Impossible d’ouvrir l’interface locale. Vérifie les fichiers de l’application.')

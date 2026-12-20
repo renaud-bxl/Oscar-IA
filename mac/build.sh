@@ -28,7 +28,7 @@ resources="$contents/Resources"
 mkdir -p "$resources" "$contents/MacOS"
 swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macosx13.0" -O \
     -module-cache-path "${TMPDIR:-/tmp}/oscar-modules" \
-    "$src/mac/Main.swift" "$src/mac/Pilot.swift" -o "$contents/MacOS/OscarIA"
+    "$src/mac/Main.swift" "$src/mac/Pilot.swift" "$src/mac/SecureKeys.swift" -o "$contents/MacOS/OscarIA"
 export COPYFILE_DISABLE=1
 cp "$src"/*.mjs "$src/ICONS-LICENSE.txt" "$resources/"
 if [[ -n "${OSCAR_NODE:-}" && -x "$OSCAR_NODE" && -r "${OSCAR_NODE_LICENSE:-}" ]]; then

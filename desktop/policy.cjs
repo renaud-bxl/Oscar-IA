@@ -26,7 +26,7 @@ const assets = new Map([
 ])
 const urls = new Map([...assets.keys()].map(name => [origin + name, name]))
 const actions = new Set([
-  'init','helpLink','settings','catalog','progress','download','cancelDownload','modelLink','advice','pilotPlan','reply','providers','hardware','folder','gguf','probe','key','register','start','stop',
+  'init','planReply','vault','keyStatus','keyForget','keyStore','helpLink','settings','catalog','progress','download','cancelDownload','modelLink','advice','pilotPlan','reply','providers','hardware','folder','gguf','probe','key','register','start','stop',
   'create','get','cancel','configure','run','note','removeNote','export'
 ])
 const csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"

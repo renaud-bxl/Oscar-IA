@@ -122,7 +122,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
       return {id,mode,model:name,name:a.name}
     })
   }
-  function launch(p,previousId,budget){
+  function launch(p,previousId,budget,manual=false){
     check(!live,'Une autre mission est en cours.')
     const notes=p.notes.filter(n=>n.shared).map(n=>n.title+'\n'+n.body).join('\n\n')
     check(notes.length<=4000,'Réduis les notes partagées à 4 000 caractères.')
@@ -152,6 +152,18 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
       save(p)
     }
     const language=prefs().lang||'fr'
+    const approvePlan=manual&&!p.demo ? tasks=>new Promise((resolve,reject)=>{
+      cancel.signal.throwIfAborted()
+      const abort=()=>reject(Error('Validation annulée.'))
+      cancel.signal.addEventListener('abort',abort,{once:true})
+      live.request={id:uid(),kind:'plan',tasks:structuredClone(tasks)}
+      live.respond=assignments=>{
+        cancel.signal.removeEventListener('abort',abort)
+        delete live.request; delete live.respond
+        resolve(assignments)
+      }
+      emit({type:'log',agent:'oscar-system',message:'Plan en attente de validation.'})
+    }):undefined
     const dispatch=req=>{
       if(s.singleModel&&req.id==='local-review')req={...req,id:p.team[0].id}
       if(language==='en'||language==='nl'){
@@ -176,7 +188,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         emit({agent:req.id,type:'log',message:'Dans l’attente de la réponse de l’application externe.'})
       })
     }
-    Promise.resolve().then(()=>run({agents:s.team,previous:previous?.files||[],brief:p.brief,notes,ask:dispatch,emit,signal:cancel.signal})).then(r=>{
+    Promise.resolve().then(()=>run({approvePlan,agents:s.team,previous:previous?.files||[],brief:p.brief,notes,ask:dispatch,emit,signal:cancel.signal})).then(r=>{
       cancel.signal.throwIfAborted()
       s.status=r.approved?'approved':'blocked';s.summary=r.summary
     }).catch(e=>{
@@ -256,8 +268,22 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
     }
     let p=get(d.id)
     if(action==='get')return {...p,request:live?.p.id===p.id?live.request:null}
+    if(action==='vault')return (await import('./vault.mjs')).exportVault(p,prefs().lang||'fr')
+    if(action==='planReply'){
+      check(live?.p.id===p.id && live.request?.kind==='plan' && live.request.id===d.request && !live.cancel.signal.aborted,'La demande n’est plus active.')
+      const members=new Set(p.sessions[0].team.map(a=>a.id))
+      const plan=live.request.tasks
+      check(Array.isArray(d.tasks)&&d.tasks.length===plan.length,'Plan incomplet.')
+      const approved=plan.map(({id},i)=>{
+        const t=d.tasks[i]
+        check(t?.id===id && members.has(t.author) && members.has(t.reviewer) && t.author!==t.reviewer,'Choisis deux rôles distincts dans l’équipe pour chaque tâche.')
+        return {id,author:t.author,reviewer:t.reviewer}
+      })
+      live.respond(approved)
+      return true
+    }
     if(action==='reply'){
-      check(live?.p.id===p.id && live.request && live.request.id===d.request,'La demande n’est plus active.')
+      check(live?.p.id===p.id && live.request && live.request.kind!=='plan' && live.request.id===d.request,'La demande n’est plus active.')
       const answer=text(d.answer,120000)
       try{const value=JSON.parse(answer.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));check(value && typeof value==='object'&&!Array.isArray(value),'JSON attendu.')}
       catch{throw Error('Colle uniquement l’objet JSON complet renvoyé par l’application.')}
@@ -275,7 +301,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         }
         if(action==='run'){
           if(p.demo)check(p.team.every(t=>t.mode==='demo'),'Équipe de simulation invalide.')
-          launch(p,d.previous,d.budget)
+          launch(p,d.previous,d.budget,d.approvePlan===true)
         }else save(p)
         return p
       }

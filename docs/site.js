@@ -3,52 +3,51 @@
 const repository = 'renaud-bxl/Oscar-IA-G'
 const releaseAPI = 'https://api.github.com/repos/' + repository + '/releases?per_page=20'
 
-// Match only uploaded desktop builds. Never construct a download URL from a guessed name.
+// These are the stable native filenames published in v0.1.0-beta.3.
+// The GitHub latest alias also works when the anonymous API quota is exhausted.
+const publishedFiles = {
+  'Oscar-IA-macOS-arm64.dmg':['mac','DMG','Apple silicon'],
+  'Oscar-IA-macOS-arm64.zip':['mac','ZIP','Apple silicon'],
+  'Oscar-IA-Windows-x64.exe':['win','EXE','x64'],
+  'Oscar-IA-Linux-x64.AppImage':['linux','AppImage','x64']
+}
+const latestDownload = 'https://github.com/'+repository+'/releases/latest/download/'
 function identifyAsset(asset) {
   const name = asset?.name
-  if (typeof name !== 'string' || !/^oscar/i.test(name) || !asset.size || asset.state !== 'uploaded') return
-  if (/(?:uninstall|debug|source|symbols|\.blockmap|\.partial)/i.test(name)) return
-  const portable = /^Oscar-IA-G-(Windows|Linux)-portable\.zip$/i.exec(name)
-  let platform
-  if (portable) platform = portable[1].toLowerCase()==='windows' ? 'win' : 'linux'
-  else if (/portable/i.test(name)) return
-  else if (/\.exe$/i.test(name)) platform = 'win'
-  else if (/\.AppImage$/i.test(name)) platform = 'linux'
-  else if (/\.dmg$/i.test(name) || (/\.zip$/i.test(name) && /(?:mac(?:os)?|darwin|osx|\.app\.|apple.silicon)/i.test(name))) platform = 'mac'
-  if (!platform) return
-  let url
+  if (!Object.hasOwn(publishedFiles,name) || !asset.size || asset.state !== 'uploaded') return
+  const [platform,format,arch] = publishedFiles[name]
   try {
-    url = new URL(asset.browser_download_url)
+    const url = new URL(asset.browser_download_url)
     const prefix = '/' + repository.toLowerCase() + '/releases/download/'
     if (url.origin !== 'https://github.com' || url.username || url.password ||
         !url.pathname.toLowerCase().startsWith(prefix) || url.search || url.hash ||
         decodeURIComponent(url.pathname.split('/').pop()) !== name) return
+    return {platform,name,arch,format,size:asset.size,url:url.href}
   } catch {return}
-  const arch = /(?:universal|fat64)/i.test(name) ? 'Universal' :
-    /(?:arm64|aarch64|apple.silicon)/i.test(name) ? (platform === 'mac' ? 'Apple silicon' : 'ARM64') :
-    /(?:x86[_.-]64|x64|amd64|intel)/i.test(name) ? (platform==='mac' ? 'Intel' : 'x64') : ''
-  const format = /\.appimage$/i.test(name) ? 'AppImage' : name.split('.').pop().toUpperCase()
-  return {platform,name,arch,format,size:asset.size,url:url.href,portable:Boolean(portable)}
 }
-
+function defaults() {
+  const result={mac:[],win:[],linux:[]}
+  for(const [name,[platform,format,arch]] of Object.entries(publishedFiles)){
+    if (format==='ZIP') continue
+    result[platform]=[{name,platform,format,arch,url:latestDownload+name,checksum:latestDownload+'SHA256SUMS.txt'}]
+  }
+  return result
+}
 function collectBuilds(releases) {
   if (!Array.isArray(releases)) throw new Error('Invalid release list')
   const result = { mac:[], win:[], linux:[] }
   const available = releases.filter(r => r && !r.draft && r.published_at && Array.isArray(r.assets))
     .sort((a,b) => Date.parse(b.published_at) - Date.parse(a.published_at))
-  // The newest published release per platform may differ while a build is in progress.
   for (const release of available) {
-    for (const asset of release.assets) {
-      const file = identifyAsset(asset)
-      if (!file) continue
-      const group = result[file.platform]
-      if (group.length && group[0].tag !== release.tag_name) continue
-      if (group.some(item => item.url === file.url)) continue
-      group.push({...file,tag:release.tag_name,preview:release.prerelease})
+    const files = release.assets.map(identifyAsset).filter(Boolean)
+      .sort((a,b) => Number(a.format==='ZIP') - Number(b.format==='ZIP'))
+    for (const file of files) {
+      if (result[file.platform].length) continue
+      const sum = new URL('SHA256SUMS.txt',file.url).href
+      const checksum = release.assets.some(a => a.name==='SHA256SUMS.txt' && a.state==='uploaded' &&
+        a.browser_download_url===sum) ? sum : null
+      result[file.platform].push({...file,tag:release.tag_name,preview:release.prerelease,checksum})
     }
-  }
-  for (const [platform, files] of Object.entries(result)) {
-    if (files.some(file => !file.portable)) result[platform]=files.filter(file => !file.portable)
   }
   return result
 }
@@ -69,7 +68,7 @@ function bootPage() {
     if (saved==='fr' || saved==='en') locale = saved
   } catch { /* Browser storage is optional. */ }
   const t = (en,fr) => locale==='fr' ? fr : en
-  let status = 'pending', results = null
+  let status = 'pending', results = defaults()
   const label = () => {
     if (!pause) return
     const text = running ? t('Pause animation','Mettre l’animation en pause') : t('Play animation','Relancer l’animation')
@@ -83,7 +82,7 @@ function bootPage() {
       const card = find('[data-system="'+system+'"]')
       const section = card.querySelector('.files')
       const files = results?.[system] || []
-      card.dataset.package = !files.length ? 'unknown' : files[0].portable ? 'portable' : 'native'
+      card.dataset.format = files[0]?.format || ''
       section.replaceChildren()
       if (!files.length) {
         const placeholder = document.createElement('span')
@@ -101,13 +100,13 @@ function bootPage() {
         anchor.title = file.name
         anchor.setAttribute('aria-label',t('Download ','Télécharger ')+file.name)
         anchor.innerHTML = icon('download',18)
-        const format = file.portable ? t('portable ZIP','le ZIP portable') : file.format
+        const format = file.format
         anchor.append(document.createTextNode(t('Download ','Télécharger ')+format+(file.arch?' · '+file.arch:'')))
         const meta = document.createElement('p')
         meta.className='meta'
         const size = (file.size/1e6).toLocaleString(locale,{maximumFractionDigits:1})
         const weight = file.size < 1000000 ? Math.ceil(file.size/1000).toLocaleString(locale)+t(' KB',' ko') : size+t(' MB',' Mo')
-        meta.textContent = [file.tag,file.preview?t('Preview','Bêta'):null,weight].filter(Boolean).join(' · ')
+        meta.textContent = file.size ? [file.tag,file.preview?t('Preview','Bêta'):null,weight].filter(Boolean).join(' · ') : t('Latest desktop release','Dernière version de bureau')
         if (guide) {
           const filename = document.createElement('span')
           filename.className = 'filename'
@@ -115,14 +114,22 @@ function bootPage() {
           meta.append(filename)
         }
         wrapper.append(anchor,meta)
+        if (guide && file.checksum) {
+          const checksum = document.createElement('a')
+          checksum.href = file.checksum
+          checksum.className = 'checksum'
+          checksum.textContent = 'SHA256SUMS.txt'
+          wrapper.append(checksum)
+        }
         section.append(wrapper)
       }
     }
-    retry.hidden = status==='pending' || (status==='ok' && count>0)
+    if(guide) document.dispatchEvent(new Event('oscar-builds'))
+    retry.hidden = status==='pending' || (status==='ok' && count===3)
     releaseState.textContent = status==='pending'
       ? t('Checking releases on GitHub…','Vérification des versions sur GitHub…')
       : status==='failed'
-      ? t('Could not check downloads. See All releases on GitHub.','Vérification impossible. Consulte Toutes les versions sur GitHub.')
+      ? t('Version details unavailable. The buttons link to the latest desktop release on GitHub.','Détails de version indisponibles. Les boutons pointent vers la dernière version de bureau sur GitHub.')
       : !count
       ? t('No installers found in recent public releases.','Aucun installateur dans les dernières versions publiques.')
       : t('Latest available build per system, from GitHub Releases. Check the release notes before installing.',
@@ -130,7 +137,7 @@ function bootPage() {
   }
   async function check() {
     status='pending'
-    results=null
+    results=defaults()
     showFiles()
     const cancellation = new AbortController()
     const timer = setTimeout(()=>cancellation.abort(),9000)

@@ -22,7 +22,7 @@
     "productName": "Oscar IA",
     "asar": true,
     "npmRebuild": false,
-    "files": ["main.cjs", "preload.cjs", "transport.cjs", "policy.cjs", "icons/512x512.png"],
+    "files": ["main.cjs", "preload.cjs", "transport.cjs", "vault.cjs", "policy.cjs", "icons/512x512.png"],
     "extraResources": [{ "from": ".bundle", "to": "oscar", "filter": ["**/*"] }],
     "win": { "icon": "icon.ico", "target": "nsis" },
     "nsis": {

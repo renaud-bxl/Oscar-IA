@@ -135,7 +135,7 @@ const REVIEW = `Contrôle la proposition ci-jointe selon le brief et la tâche i
 
 const CONTINUITY = `Les fichiersAntérieurs sont une référence en lecture seule. Pour modifier un fichier, propose un remplacement complet au même chemin exact, casse comprise. Ajoute les nouveaux fichiers nécessaires. Les fichiers omis seront conservés sans changement. Aucune suppression. Confie chaque chemin à une seule tâche. Les validations de cette mission priment sur la référence. Au contrôle, compare la proposition à la référence et refuse toute régression ou perte de fonctionnalité non demandée.`
 
-export async function run({brief, agents, notes = '', previous = [], ask, emit, signal}) {
+export async function run({brief, agents, notes = '', previous = [], ask, emit, signal, approvePlan}) {
   if (!Array.isArray(agents) || agents.length < 2 || agents.length > 6 ||
       agents.some(a => !a || typeof a.id !== 'string' || !a.id.trim() || a.id === SYSTEM) ||
       new Set(agents.map(a => a.id)).size !== agents.length) {
@@ -222,6 +222,18 @@ export async function run({brief, agents, notes = '', previous = [], ask, emit, 
   }
 
   tasks = assign(plan, agents, bids)
+  if (approvePlan) {
+    const roles = await approvePlan(tasks.map((task,i) => ({...task, goal:plan[i].goal})))
+    signal?.throwIfAborted()
+    const members = new Set(agents.map(a => a.id))
+    check(Array.isArray(roles) && roles.length === tasks.length, 'Plan incomplet.')
+    tasks = tasks.map((task,i) => {
+      const r = roles[i]
+      check(r?.id === task.id && members.has(r.author) && members.has(r.reviewer) && r.author !== r.reviewer,
+        'Choisis deux rôles distincts dans l’équipe pour chaque tâche.')
+      return {...task, author:r.author, reviewer:r.reviewer}
+    })
+  }
   shared.plan = plan.map((item, i) => ({...item, author: tasks[i].author, reviewer: tasks[i].reviewer}))
   announce('plan', SYSTEM, tasks.map(t => t.title + ' — ' + label(t.author) + ' avec contrôle par ' + label(t.reviewer)).join('\n'))
 

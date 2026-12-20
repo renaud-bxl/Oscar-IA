@@ -9,6 +9,21 @@
     const os = /^win/i.test(platform) ? 'windows' : /^linux/i.test(platform) && !/Android/i.test(navigator.userAgent) ? 'linux' : 'macos'
     return tabs.find(item => item.dataset.os === os)
   }
+  function showChecksum() {
+    const active = tabs.find(tab=>tab.getAttribute('aria-selected')==='true')
+    if(!active)return
+    const mac = document.getElementById('mac-panel')
+    const commands = {
+      macos:'shasum -a 256 Oscar-IA-macOS-arm64.'+(mac.dataset.format==='ZIP'?'zip':'dmg'),
+      windows:'Get-FileHash .\\Oscar-IA-Windows-x64.exe -Algorithm SHA256',
+      linux:'sha256sum Oscar-IA-Linux-x64.AppImage'
+    }
+    const label = active.dataset.os==='windows'?'PowerShell':'Terminal'
+    const command = document.getElementById('checksum-command')
+    command.textContent=commands[active.dataset.os]
+    command.previousElementSibling.textContent=label
+  }
+  document.addEventListener('oscar-builds',showChecksum)
   function choose(active, push = false) {
     for (const tab of tabs) {
       const match = tab === active
@@ -16,6 +31,7 @@
       tab.tabIndex = match ? 0 : -1
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !match
     }
+    showChecksum()
     const hash = '#' + active.dataset.os
     if (push && hash !== location.hash) {
       try {history.pushState(null,'',hash)} catch {location.hash=hash}
@@ -31,8 +47,9 @@
       tabs[dest].focus()
     })
   })
-  window.addEventListener('hashchange',()=>choose(current()))
-  window.addEventListener('popstate',()=>choose(current()))
+  const fromHistory=()=>{if(!location.hash || tabs.some(tab=>'#'+tab.dataset.os===location.hash)) choose(current())}
+  window.addEventListener('hashchange',fromHistory)
+  window.addEventListener('popstate',fromHistory)
   choose(current())
   const canvas = document.getElementById('guide-art')
   function resize(){

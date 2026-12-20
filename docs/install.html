@@ -43,7 +43,7 @@
       <div>
         <p class="eyebrow"><span class="beacon"></span><span data-fr="Guide d’installation · bêta">Installation guide · beta</span></p>
         <h1 data-fr="Installe Oscar IA - G">Install Oscar IA - G</h1>
-        <p data-fr="Choisis ton système pour trouver le bon fichier et les étapes à suivre.">Choose your operating system to find the right file and setup steps.</p>
+        <p data-fr="Choisis ton système et télécharge l’application de bureau. Node.js est inclus.">Choose your operating system and download the desktop app. Node.js is included.</p>
       </div>
       <canvas id="guide-art" aria-hidden="true"></canvas>
     </div>
@@ -61,7 +61,7 @@
       </div>
       <a class="external" href="https://github.com/renaud-bxl/Oscar-IA-G/releases"><span data-fr="Toutes les versions">All releases</span> <span aria-hidden="true">↗</span></a>
     </div>
-    <noscript><p>JavaScript is required to select your platform and check for installers. Consulte les versions sur GitHub si JavaScript est désactivé.</p></noscript>
+    <noscript><p>Downloads / Téléchargements</p><p><a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/Oscar-IA-macOS-arm64.dmg">macOS DMG</a> · <a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/Oscar-IA-Windows-x64.exe">Windows EXE</a> · <a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/Oscar-IA-Linux-x64.AppImage">Linux AppImage</a> · <a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></p></noscript>
     <section class="setup-panel" role="tabpanel" data-system="mac" id="mac-panel" aria-labelledby="mac-tab" tabindex="0">
       <div class="package">
         <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>macOS</h2><p data-fr="Puce Apple · macOS 13 ou ultérieur">Apple silicon · macOS 13 or later</p></div></div>
@@ -71,8 +71,8 @@
       <div class="instructions">
         <h2 data-fr="Installer l’application Mac">Set up the Mac app</h2>
         <ol>
-          <li><h3 data-fr="Ouvre le fichier">Open the file</h3><p data-fr="Double-clique sur le DMG téléchargé. Si la version est distribuée en ZIP, décompresse-le dans le Finder.">Double-click the downloaded DMG. If the release comes as a ZIP, extract it in Finder.</p></li>
-          <li><h3 data-fr="Copie Oscar dans Applications">Move Oscar to Applications</h3><p data-fr="Glisse Oscar dans Applications, puis ouvre-le depuis ce dossier. Le moteur Node.js est inclus dans les versions officielles de bureau.">Drag Oscar to Applications and open it from there. Desktop releases include the Node.js runtime.</p></li>
+          <li><h3 data-fr="Ouvre le fichier">Open the file</h3><p data-fr="Double-clique sur le fichier DMG téléchargé pour ouvrir le disque d’installation." class="dmg-instructions">Double-click the downloaded DMG to open the installer disk image.</p><p class="zip-instructions" data-fr="Double-clique sur le ZIP dans le Finder pour extraire l’application Mac.">Double-click the ZIP in Finder to extract the Mac app.</p></li>
+          <li><h3 data-fr="Copie Oscar dans Applications">Move Oscar to Applications</h3><p data-fr="Glisse Oscar dans Applications, puis ouvre-le depuis ce dossier. Si tu as ouvert un DMG, éjecte ensuite le disque d’installation.">Drag Oscar to Applications and open it from there. If you opened a DMG, eject the installer disk image afterwards.</p></li>
           <li><h3 data-fr="Choisis les autorisations">Choose permissions</h3><p data-fr="L’accès Accessibilité sert uniquement au pilotage des fenêtres. Tu peux découvrir Oscar sans l’activer. Chaque action du pilote exige ton accord.">Accessibility access is only needed for window control. Explore Oscar without it if you prefer. Each copilot action requires your approval.</p></li>
         </ol>
         <div class="caution" data-fr="Cette bêta ne dispose ni d’une signature de distribution Apple ni d’une notarisation. Gatekeeper peut bloquer son ouverture. Vérifie la provenance du fichier et respecte les règles de ton organisation.">This beta has no Apple distribution signature or notarization. Gatekeeper may block it. Verify the file’s source and follow your organisation’s policies.</div>
@@ -80,13 +80,13 @@
     </section>
     <section class="setup-panel" role="tabpanel" data-system="win" id="win-panel" aria-labelledby="win-tab" hidden tabindex="0">
       <div class="package">
-        <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>Windows</h2><p class="native-only" data-fr="Windows x64 · installateur EXE">Windows x64 · EXE installer</p><p class="portable-only" data-fr="ZIP portable · Node.js 22 ou plus récent">Portable ZIP · Node.js 22 or later</p></div></div>
+        <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>Windows</h2><p data-fr="Windows x64 · installateur EXE">Windows x64 · EXE installer</p></div></div>
         <div class="files"></div>
-        <p class="fine native-only" data-fr="Vérifie le type de système dans Paramètres → Système → Informations système. La version EXE contient le moteur Node.js.">Check your system type in Settings → System → About. The EXE includes the Node.js runtime.</p>
-        <p class="fine portable-only" data-fr="Cette édition ouvre Oscar dans ton navigateur et utilise un service local. Le dossier extrait doit rester complet.">This edition opens Oscar in your browser and uses a local service. Keep the extracted folder intact.</p>
+        <p class="fine" data-fr="Vérifie le type de système dans Paramètres → Système → Informations système. La version EXE contient le moteur Node.js.">Check your system type in Settings → System → About. The EXE includes the Node.js runtime.</p>
+        
       </div>
       <div class="instructions">
-        <div class="native-only">
+        <div>
           <h2 data-fr="Installer Oscar sous Windows">Set up Oscar on Windows</h2>
           <ol>
             <li><h3 data-fr="Ouvre l’installateur EXE">Open the EXE installer</h3><p data-fr="Vérifie que le fichier provient de la page GitHub du projet. Double-clique sur le fichier et sélectionne ta langue.">Check that the file came from the project’s GitHub release. Double-click it and select your language.</p></li>
@@ -94,39 +94,23 @@
             <li><h3 data-fr="Lance Oscar">Launch Oscar</h3><p data-fr="Ouvre Oscar depuis le menu Démarrer. Le pilote de fenêtres propose uniquement l’exercice de démonstration sous Windows.">Open Oscar from the Start menu. Window control on Windows is limited to the practice exercise.</p></li>
           </ol>
         </div>
-        <div class="portable-only">
-          <h2 data-fr="Utiliser le ZIP sous Windows">Use the ZIP on Windows</h2>
-          <ol>
-            <li><h3 data-fr="Prépare Node.js">Set up Node.js</h3><p data-fr="Vérifie que Node.js 22 ou une version ultérieure est installé. Choisis Extraire tout sur le ZIP.">Make sure Node.js 22 or later is installed. Choose Extract All on the ZIP.</p></li>
-            <li><h3 data-fr="Choisis comment démarrer">Choose how to start</h3><p data-fr="Double-clique sur Install.cmd pour ton compte, puis lance Oscar IA - G depuis le menu Démarrer. Pour une utilisation sans installation, ouvre plutôt Start.cmd.">Double-click Install.cmd for a per-user installation, then launch Oscar IA - G from Start. For portable use, open Start.cmd instead.</p></li>
-            <li><h3 data-fr="Garde la console ouverte">Keep the console open</h3><p data-fr="Si le navigateur ne s’ouvre pas, copie le lien de session affiché dans la console dans ton navigateur. Garde ce lien privé. Ctrl+C arrête Oscar.">If your browser does not open, paste the session link shown in the console into your browser. Keep that link private. Press Ctrl+C to stop Oscar.</p></li>
-          </ol>
-        </div>
-        <div class="caution" data-fr="Une version non signée peut déclencher une alerte de sécurité. Si Windows bloque le programme ou le script, demande une version autorisée à ton administrateur.">Unsigned builds may trigger a security warning. If Windows blocks the app or script, ask your administrator for an approved build.</div>
+        <div class="caution" data-fr="Une version non signée peut déclencher une alerte de sécurité. Si Windows bloque le programme, demande une version autorisée à ton administrateur.">Unsigned builds may trigger a security warning. If Windows blocks the app, ask your administrator for an approved build.</div>
       </div>
     </section>
     <section class="setup-panel" role="tabpanel" data-system="linux" id="linux-panel" aria-labelledby="linux-tab" hidden tabindex="0">
       <div class="package">
-        <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>Linux</h2><p class="native-only">Linux x64 · AppImage</p><p class="portable-only" data-fr="ZIP portable · Node.js 22 ou plus récent">Portable ZIP · Node.js 22 or later</p></div></div>
+        <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>Linux</h2><p>Linux x64 · AppImage</p></div></div>
         <div class="files"></div>
-        <p class="fine native-only" data-fr="Cette version cible les processeurs x86-64. La prise en charge d’AppImage dépend de la distribution.">This build targets x86-64 processors. AppImage support varies by distribution.</p>
-        <p class="fine portable-only" data-fr="Cette édition utilise un service local et ton navigateur. Zenity est facultatif pour la sélection des dossiers.">This edition uses a local service and your browser. Zenity is optional for folder selection.</p>
+        <p class="fine" data-fr="Cette version cible les processeurs x86-64. La prise en charge d’AppImage dépend de la distribution.">This build targets x86-64 processors. AppImage support varies by distribution.</p>
+        
       </div>
       <div class="instructions">
-        <div class="native-only">
+        <div>
           <h2 data-fr="Lancer l’AppImage">Run the AppImage</h2>
           <ol>
             <li><h3 data-fr="Enregistre le fichier">Save the file</h3><p data-fr="Choisis un dossier permanent où tu peux exécuter des applications. Garde tes projets dans un autre dossier.">Choose a permanent folder where you can run apps. Keep your projects in a separate folder.</p></li>
-            <li><h3 data-fr="Autorise l’exécution">Allow execution</h3><p data-fr="Dans les propriétés de l’AppImage, autorise l’exécution du fichier comme programme.">In the AppImage file properties, allow the file to run as a program.</p></li>
+            <li><h3 data-fr="Autorise l’exécution">Allow execution</h3><p data-fr="Dans les propriétés de l’AppImage, autorise son exécution comme programme. Tu peux aussi exécuter cette commande dans le dossier du téléchargement.">In the AppImage file properties, allow it to run as a program. You can also run this command from your download folder.</p><code>chmod +x Oscar-IA-Linux-x64.AppImage</code></li>
             <li><h3 data-fr="Ouvre Oscar">Open Oscar</h3><p data-fr="Double-clique sur l’AppImage pour lancer Oscar. Le moteur Node.js est inclus. Le pilote propose uniquement l’exercice de démonstration sous Linux.">Double-click the AppImage to launch Oscar. Node.js is included. The copilot is limited to the practice exercise on Linux.</p></li>
-          </ol>
-        </div>
-        <div class="portable-only">
-          <h2 data-fr="Utiliser le ZIP sous Linux">Use the ZIP on Linux</h2>
-          <ol>
-            <li><h3 data-fr="Prépare le dossier">Prepare the folder</h3><p data-fr="Vérifie que tu disposes de Node.js 22 ou plus récent. Extrais l’intégralité du ZIP puis ouvre un terminal dans le dossier contenant install.sh.">Check that Node.js 22 or later is installed. Extract the entire ZIP and open a terminal in the folder containing install.sh.</p></li>
-            <li><h3 data-fr="Choisis le mode de lancement">Choose a launch method</h3><p data-fr="Pour ajouter Oscar au menu des applications, lance la commande ci-dessous. Pour un usage sans installation, utilise plutôt sh Start.sh.">Run the command below to add Oscar to your applications menu. For portable use, run sh Start.sh instead.</p><code>sh install.sh</code></li>
-            <li><h3 data-fr="Garde le terminal ouvert">Keep the terminal open</h3><p data-fr="Si tu l’as installé, lance Oscar IA - G depuis le menu. Si le navigateur ne s’ouvre pas, copie le lien de session dans ton navigateur. Garde-le privé. Ctrl+C arrête Oscar.">After installation, launch Oscar IA - G from the menu. If your browser does not open, paste the private session link into your browser. Press Ctrl+C to stop Oscar.</p></li>
           </ol>
         </div>
         <div class="caution" data-fr="Garde les protections de ta distribution actives. Si le lancement échoue, consulte les messages du terminal et la documentation de ta distribution.">Keep your distribution’s security controls enabled. If launch fails, check the terminal output and your distribution’s documentation.</div>
@@ -144,9 +128,8 @@
     <section class="faq" id="help">
       <h2 data-fr="Dépannage">Troubleshooting</h2>
       <div>
-        <details open><summary data-fr="Comment vérifier le fichier ?">How do I verify a download?</summary><p data-fr="Sur GitHub, ouvre la version qui correspond au fichier téléchargé. Si un fichier SHA256SUMS.txt est fourni, compare l’empreinte du téléchargement avec celle du même nom. En cas de différence, n’ouvre pas le fichier.">On GitHub, open the matching release. If SHA256SUMS.txt is provided, compare your download’s checksum with the entry for that filename. If they differ, do not open the file.</p></details>
+        <details open><summary data-fr="Comment vérifier le fichier ?">How do I verify a download?</summary><p data-fr="Sur GitHub, ouvre la version qui correspond au fichier téléchargé. Télécharge SHA256SUMS.txt, puis compare l’empreinte affichée par la commande ci-dessous avec la ligne portant le nom exact de ton fichier. Exécute la commande dans le dossier du téléchargement. En cas de différence, n’ouvre pas le fichier.">On GitHub, open the matching release. Download SHA256SUMS.txt, then run the command below in your download folder. Compare its output with the checksum listed for your exact filename. If they differ, do not open the file.</p><b class="shell-label"></b><code id="checksum-command" dir="ltr"></code></details>
         <details><summary data-fr="Aucun téléchargement ne s’affiche">No download appears</summary><p data-fr="Relance la vérification ou consulte « Toutes les versions ». Un fichier absent n’a peut-être pas encore été publié. Les archives de code source de GitHub ne sont pas des installateurs.">Retry the check or open All releases. The installer may not have been published yet. GitHub source archives are not installers.</p></details>
-        <details><summary data-fr="Oscar me demande Node.js">Oscar asks for Node.js</summary><p data-fr="L’édition portable pour navigateur nécessite Node.js 22 ou plus récent. Vérifie la version dans un terminal avec la commande ci-dessous. Si nécessaire, installe une version LTS compatible, puis relance Oscar.">The portable browser edition requires Node.js 22 or later. Check your version from a terminal with the command below. Install a supported LTS version if needed and reopen Oscar.</p><code>node --version</code><a class="source" href="https://nodejs.org/" data-fr="Site officiel de Node.js ↗">Official Node.js website ↗</a></details>
         <details><summary data-fr="Comment utiliser un modèle local ?">How do I run a local model?</summary><p data-fr="Le moteur local est facultatif. Installe llama.cpp avec llama-server ou llama-completion. Dans Oscar Local, ajoute un modèle GGUF de confiance, vérifie la mémoire estimée et active-le. Ollama et LM Studio sont aussi pris en charge.">The local engine is optional. Install llama.cpp with llama-server or llama-completion. In Oscar Local, add a trusted GGUF model, check its estimated memory use and activate it. Ollama and LM Studio are also supported.</p><a class="source" href="https://github.com/renaud-bxl/Oscar-IA-G/blob/main/MOTEUR.md" data-fr="Guide du moteur local ↗">Local engine guide (French) ↗</a></details>
         <details><summary data-fr="Le pilote ne détecte pas ma fenêtre sur Mac">Copilot cannot read my Mac window</summary><p data-fr="Dans Réglages Système → Confidentialité et sécurité → Accessibilité, vérifie l’accès d’Oscar. Affiche la fenêtre et ferme ses boîtes de dialogue. Les applications sensibles et certains contrôles sont exclus.">Check Oscar’s access under System Settings → Privacy &amp; Security → Accessibility. Show the window and close its dialogs. Sensitive apps and some controls are excluded.</p></details>
       </div>

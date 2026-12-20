@@ -43,6 +43,22 @@ function modal(title,body,foot='',cls=''){
   if(!dialog.open)dialog.showModal()
   dialog.scrollTop=0
 }
+let keyring={enabled:false,ids:[]}
+async function refreshKeys(){
+  if(window.oscarNative||window.oscarDesktop)keyring=await rpc('keyStatus').catch(()=>({enabled:false,ids:[]}))
+}
+function rememberChoice(id){
+  const stored=keyring.ids.includes(id)
+  return (stored?'<small>'+L('Clé enregistrée. Une clé temporaire la remplace jusqu’à la fermeture.','Key saved. A temporary key overrides it until you quit.','Sleutel opgeslagen. Een tijdelijke sleutel vervangt deze tot je afsluit.')+'</small>':'')+
+    (keyring.enabled?'<label class="row"><input type="checkbox" id="remember">'+L('Mémoriser la nouvelle clé dans le coffre du système','Save the new key in system-protected storage','Nieuwe sleutel in de systeemkluis bewaren')+'</label>':
+    '<small>'+L('Clé temporaire pour cette session.','Temporary key for this session.','Tijdelijke sleutel voor deze sessie.')+'</small>')
+}
+async function setCredential(id,key){
+  const action=key?(keyring.enabled&&$('#remember')?.checked?'keyStore':'key'):keyring.ids.includes(id)?'keyForget':'key'
+  await rpc(action,{id,key})
+  tested.clear()
+  await refreshKeys()
+}
 function picker(proj){
   return btn('open','<span class="projectName">'+e(proj.name)+'</span>'+ (proj.status==='running'?'<i class="dot"></i>':''),'folder','nav '+(p?.id===proj.id&&['project','brain'].includes(page)?'active':''),proj.id)
 }
@@ -92,7 +108,7 @@ function createForm(existing=false){
   $(existing?'#root':'#name').focus()
 }
 function teamPage(){
-  return heading('Connexions IA','Les clés saisies ici restent en mémoire jusqu’à la fermeture du moteur.',btn('refresh','Actualiser','refresh')+btn('wizard',L('Assistant','Setup','Starthulp'),'star','primary'))+
+  return heading('Connexions IA',L('Les clés restent temporaires par défaut. Choisis Configurer pour être guidé.','Keys are temporary by default. Choose Set up for guided steps.','Sleutels zijn standaard tijdelijk. Kies Instellen voor hulp.'),btn('refresh','Actualiser','refresh')+btn('wizard',L('Assistant','Setup','Starthulp'),'star','primary'))+
   '<div class="notice">'+icon('lock')+'<span>Une application installée ne donne pas toujours accès à son abonnement. Oscar utilise les interfaces prises en charge. La connexion est vérifiée lors d’un test ou d’une mission.</span></div>'+
   '<div class="catalog">'+ai.map(a=>'<article class="panel"><div class="row">'+avatar(a.id)+'<h3 class="grow">'+e(a.name)+'</h3>'+(a.desktop?badge('App détectée'):'')+'</div>'+
     a.modes.map(m=>'<div class="mode"><b><i class="dot '+(m.ready?'':'off')+'"></i>'+e(m.name)+'</b><small>'+e(m.detail)+'</small></div>').join('')+
@@ -113,7 +129,7 @@ function readTeam(){
 function configure(){
   modal('Équipe et mission','<label>Description<textarea id="brief" maxlength="4000" rows="3">'+e(p.brief)+'</textarea></label><p>Sélectionne 2 à 6 IA distinctes. La première du tableau prépare le plan. Chaque tâche est relue par une autre IA.</p>'+
     '<small>'+L('Pour un essai hors ligne, un seul modèle local peut aussi jouer les deux rôles.','For offline testing, one local model can fill both roles.','Voor een offline test kan één lokaal model beide rollen vervullen.')+'</small>'+
-    ai.map(a=>agentConfig(a,p.team.find(t=>t.id===a.id))).join(''),btn('page','Gérer les connexions','key','quiet','team')+btn('saveTeam','Enregistrer','check','primary'),'wide')
+    ai.map(a=>agentConfig(a,p.team.find(t=>t.id===a.id))).join(''),btn('projectWizard',L('Connexion guidée','Guided setup','Verbindingshulp'),'star','quiet')+btn('saveTeam','Enregistrer','check','primary'),'wide')
 }
 function enginePage(){
   if(!hw)return empty('Analyse du matériel…','Détection des modèles et de la mémoire disponible.')
@@ -131,11 +147,13 @@ function enginePage(){
 const agentName=(id,session)=>id==='oscar-system'?'Oscar IA':session?.team.find(t=>t.id===id)?.name||agent(id)?.name||id
 function mission(){
   const s=p.sessions[idx],busy=p.sessions[0]?.status==='running'
+  const unavailable=!p.demo&&p.team.filter(t=>!available(t))
+  const reconnect=unavailable?.length&&!busy
   const title='<div class="heading spread"><div><h1>'+e(p.name)+'</h1><small class="path">'+icon('folder',15)+e(p.root)+'</small></div><div class="row">'+btn('page','Cerveau','brain','','brain')+
-    (busy?btn('cancel','Arrêter','stop','danger'):!p.demo&&p.team.length<2&&p.team[0]?.mode!=='local'?btn('configure','Composer l’équipe','team','primary'):btn('run',p.demo?'Simuler à nouveau':'Lancer la mission','play','primary'))+'</div></div>'
-  const brief='<div class="panel inset"><div class="spread row"><h3>'+(p.demo?'Scénario de démonstration':'Mission')+'</h3>'+(!p.demo&&!busy?btn('configure','Modifier','edit','quiet'):'')+'</div><p class="pre">'+e(p.brief)+'</p><div class="row wrap">'+
+    (busy?btn('cancel','Arrêter','stop','danger'):reconnect?btn('reconnect',L('Reconnecter','Reconnect','Opnieuw verbinden'),'key','primary',unavailable[0].id):!p.demo&&p.team.length<2&&p.team[0]?.mode!=='local'?btn('projectWizard','Composer l’équipe','team','primary'):btn('run',p.demo?'Simuler à nouveau':'Lancer la mission','play','primary'))+'</div></div>'
+  const brief=(reconnect?'<div class="notice">'+L('Connexion à vérifier','Check the connection','Controleer de verbinding')+' · '+unavailable.map(t=>e(t.name)).join(', ')+'</div>':'')+'<div class="panel inset"><div class="spread row"><h3>'+(p.demo?'Scénario de démonstration':'Mission')+'</h3>'+(!p.demo&&!busy?btn('configure','Modifier','edit','quiet'):'')+'</div><p class="pre">'+e(p.brief)+'</p><div class="row wrap">'+
     p.team.map(a=>'<span class="chip">'+avatar(a.id)+e(a.name)+' <small>'+e(a.model)+'</small></span>').join('')+
-    (!p.team.length?'<small>Choisis au moins deux IA pour démarrer.</small>':'')+'</div></div>'
+    (!p.team.length?'<small>'+L('Choisis deux IA ou un modèle local pour démarrer.','Choose two AI services or one local model to get started.','Kies twee AI-diensten of één lokaal model om te starten.')+'</small>':'')+'</div></div>'
   if(!s)return title+brief+empty('Prêt à planifier','Oscar affichera ici les candidatures, la répartition des tâches et les contrôles.')
   const select='<select id="session" aria-label="Historique">'+p.sessions.map((v,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>Mission '+(p.sessions.length-i)+' · '+date(v.date)+'</option>').join('')+'</select>'
   const tabs='<div class="tabs">'+[['log','Échanges'],['tasks','Tâches · '+s.tasks.length],['files','Fichiers · '+s.files.length]].map(([k,l])=>btn('tab',l,'',tab===k?'active':'',k)).join('')+'</div>'
@@ -145,7 +163,7 @@ function mission(){
   const feed=s.events.slice().reverse().map(v=>'<div class="event">'+avatar(v.agent)+'<div class="grow"><b>'+e(agentName(v.agent,s))+'</b><time>'+new Date(v.time).toLocaleTimeString(locale())+'</time><p class="pre">'+e(v.message)+'</p></div></div>').join('')
   const tasks=s.tasks.map(t=>'<div class="line"><div class="grow"><b>'+e(t.title)+'</b><small>'+e(agentName(t.author,s))+' · Contrôle par '+e(agentName(t.reviewer,s))+'</small></div>'+badge(t.status)+'</div>').join('')
   const files=s.files.length?'<div class="section">'+btn('export','Exporter dans Livrables','download','primary')+'</div>'+(s.output?'<p class="path">'+e(s.output)+'</p>':'')+s.files.map((f,i)=>btn('file',e(f.path),'file','line',i)).join(''):''
-  const waiting=idx===0&&p.request?'<div class="notice row spread"><b>Étape manuelle · '+e(agentName(p.request.agent,s))+'</b>'+btn('transfer','Afficher la consigne','arrow','primary')+'</div>':''
+  const waiting=idx===0&&p.request?.kind==='plan'?'<div class="notice row spread"><b>'+L('Ton équipe attend ton accord','Your team is waiting for approval','Je team wacht op toestemming')+'</b>'+btn('plan',L('Vérifier le plan','Review plan','Plan controleren'),'team','primary')+'</div>':idx===0&&p.request?'<div class="notice row spread"><b>Étape manuelle · '+e(agentName(p.request.agent,s))+'</b>'+btn('transfer','Afficher la consigne','arrow','primary')+'</div>':''
   const calls=s.calls!=null?'<small class="counter">'+e(s.calls)+' / '+e(s.budget)+' '+L('requêtes','requests','aanvragen')+'</small>':''
   return title+brief+bar+calls+waiting+history+(s.singleModel?'<div class="notice">'+L('Relecture par le même modèle local, dans une requête séparée.','Same local model reviewed in a separate request.','Hetzelfde lokale model controleert in een afzonderlijk verzoek.')+'</div>':'')+info+'<div class="panel">'+(({log:feed,tasks,files})[tab]||empty('En attente',tab==='files'?'Les fichiers approuvés seront proposés ici à la fin de la mission.':'Les résultats apparaîtront ici.'))+'</div>'
 }
@@ -163,7 +181,7 @@ function nodes(){
 }
 function brain(){
   if(!p)return heading('Cerveau partagé','Sélectionne un projet pour ouvrir sa mémoire.')+(base.projects.length?cards(base.projects):empty('Crée ton premier projet','Les notes et les liens appartiennent au dossier du projet.',btn('demo','Découvrir la démo','play')))
-  return heading('Cerveau partagé','Relie deux notes en écrivant [[Titre de la note]].',btn('note','Nouvelle note','plus','primary'))+
+  return heading('Cerveau partagé','Relie deux notes en écrivant [[Titre de la note]].',btn('vault','Markdown','download')+btn('note','Nouvelle note','plus','primary'))+
     '<div class="section"><div class="tabs">'+btn('memory','Graphe','graph',noteView==='graph'?'active':'','graph')+btn('memory','Liste · '+p.notes.length,'list',noteView==='list'?'active':'','list')+'</div>'+btn('open','Retour à l’atelier','arrow','quiet',p.id)+'</div>'+
     (noteView==='graph'?'<div class="graph panel"></div>':p.notes.length?'<div class="panel">'+p.notes.map(n=>btn('note','<div class="grow"><b>'+e(n.title)+'</b><small>'+e(n.body.slice(0,125))+'</small></div>'+badge(n.shared?'Partagée':'Privée'),'note','line',n.id)).join('')+'</div>':empty('Aucune note','Ajoute le contexte dont les IA auront besoin.'))
 }
@@ -178,7 +196,17 @@ function limits(){
   const max=19+Math.max(2,p.team.length)
   return '<label>'+L('Plafond de requêtes, relectures comprises','Request cap including reviews','Aanvraaglimiet inclusief controles')+'<select id="budget">'+[max,15,10,5].map(x=>'<option>'+x+'</option>').join('')+'</select></label>'+
     '<small>'+L('Au plafond, Oscar interrompt la mission. Ce nombre ne fixe pas un prix maximum.','Oscar stops the mission at this limit. This is not a price cap.','Oscar stopt bij deze limiet. Dit is geen prijsplafond.')+'</small>'+
+    '<label class="row"><input type="checkbox" id="reviewPlan">'+L('Me laisser vérifier le plan et les rôles avant la production','Let me review the plan and roles before work starts','Laat mij het plan en de rollen vooraf controleren')+'</label>'+
     (old.length?'<label>'+L('Reprendre les fichiers approuvés','Reuse approved files','Goedgekeurde bestanden hergebruiken')+'<select id="previous"><option value="">'+L('Nouvelle version sans référence','Start from scratch','Opnieuw beginnen')+'</option>'+old.map(s=>'<option value="'+e(s.id)+'">'+date(s.date)+' · '+e(s.files.map(f=>f.path).join(', '))+'</option>').join('')+'</select></label><small>'+L('Leur contenu sera partagé avec l’équipe. Les versions précédentes resteront intactes.','Their contents will be sent to the team. Earlier versions will be preserved.','De inhoud wordt gedeeld met het team. Vorige versies blijven bewaard.')+'</small>':'')
+}
+function reviewPlan(){
+  const req=p.request
+  if(req?.kind!=='plan')return
+  const select=(label,cls,value)=>'<label class="grow">'+label+'<select class="'+cls+'">'+p.sessions[0].team.map(a=>'<option value="'+e(a.id)+'" '+(a.id===value?'selected':'')+'>'+e(a.name)+'</option>').join('')+'</select></label>'
+  return modal(L('Vérifier la répartition','Review assignments','Taakverdeling controleren'),req.tasks.map((t,i)=>
+    '<section class="panel inset"><h3>'+ (i+1)+' · '+e(t.title)+'</h3>'+(t.goal?'<p>'+e(t.goal)+'</p>':'')+'<div class="row roleRow" data-task="'+e(t.id)+'">'+
+    select(L('Production','Author','Uitvoering'),'author',t.author)+select(L('Contrôle','Reviewer','Controle'),'reviewer',t.reviewer)+'</div></section>').join(''),
+    btn('close',L('Plus tard','Later','Later'))+btn('planReply',L('Démarrer la production','Start work','Starten'),'play','primary',req.id),'wide')
 }
 function showFile(i){
   const f=p.sessions[idx].files[i]
@@ -209,7 +237,7 @@ function render(){
   if(page==='pilot')window.pilotPage({container:view,ai,rpc,icon,btn,e,message,error,team:p?.team||[]})
 }
 async function refresh(){
-  const [b,a,h]=await Promise.all([rpc('init'),rpc('providers'),rpc('hardware').catch(err=>{error(err);return null})])
+  const [b,a,h]=await Promise.all([rpc('init'),rpc('providers'),rpc('hardware').catch(err=>{error(err);return null}),refreshKeys()])
   base=b;ai=a;hw=h
 }
 async function change(k,id){
@@ -229,10 +257,10 @@ function poll(){
     try{
       const latest=await rpc('init')
       if(p?.id===base.live && ['brain','project'].includes(page)){
-        const before=p.sessions[0],fresh=await rpc('get',{id:p.id})
+        const before=p.sessions[0],beforeRequest=p.request?.id,fresh=await rpc('get',{id:p.id})
         if(p.id===fresh.id){
           p=fresh
-          if((before?.events.length!==p.sessions[0]?.events.length||before?.status!==p.sessions[0]?.status)&&!dialog.open&&idx===0)render()
+          if((beforeRequest!==p.request?.id||before?.events.length!==p.sessions[0]?.events.length||before?.status!==p.sessions[0]?.status)&&!dialog.open&&idx===0)render()
         }
       }
       base=latest
@@ -254,6 +282,7 @@ async function create(d){
   }
   homeDraft='';if($('#idea'))$('#idea').value=''
   await change('project',result.id)
+  if(!d.demo&&!d.existing&&!p.team.length)await act('projectWizard')
 }
 async function act(a,v){
   switch(a){
@@ -261,6 +290,8 @@ async function act(a,v){
     case 'page':return change(v)
     case 'wizard':return wizard()
     case 'connect':return wizard(v)
+    case 'reconnect':await refresh();return wizard(agent(v)?v:null,{id:p.id,brief:p.brief,team:p.team})
+    case 'projectWizard':return wizard(null,{id:p.id,brief:$('#brief')?.value??p.brief,team:$('#brief')?readTeam():p.team})
     case 'help':return help()
     case 'connections':return change('team')
     case 'open':return change('project',v)
@@ -279,11 +310,11 @@ async function act(a,v){
       return create({demo:true,name:'Portfolio photo · Démo',folder:base.base})
     }
     case 'refresh':await refresh();render();return message('Détection terminée.')
-    case 'key':return modal('Clé · '+agent(v).name,'<label>'+e(agent(v).keyEnv)+'<input type="password" id="secret" autocomplete="off" placeholder="Colle ta clé ici"></label><small>La clé reste en mémoire pour cette session. Pour la conserver, configure la variable d’environnement du moteur.</small>',btn('forget','Oublier','','quiet',v)+btn('setKey','Utiliser','key','primary',v))
+    case 'key':return modal('Clé · '+agent(v).name,'<label>'+e(agent(v).keyEnv)+'<input type="password" id="secret" autocomplete="off" placeholder="Colle ta clé ici"></label>'+rememberChoice(v),btn('forget',keyring.ids.includes(v)?L('Supprimer la clé enregistrée','Delete saved key','Opgeslagen sleutel verwijderen'):'Oublier','','quiet',v)+btn('setKey','Utiliser','key','primary',v))
     case 'forget':case 'setKey':{
       const key=a==='forget'?'':$('#secret').value.trim()
       if(a==='setKey'&&!key)throw Error('Indique une clé.')
-      await rpc('key',{id:v,key});close();ai=await rpc('providers');render();return message('Connexion mise à jour.')
+      await setCredential(v,key);close();ai=await rpc('providers');render();return message('Connexion mise à jour.')
     }
     case 'probe':return modal('Tester '+agent(v).name,agentConfig(agent(v),null,false)+'<p>Un court message de test sera envoyé au modèle sélectionné. Des frais peuvent s’appliquer.</p>',btn('doProbe','Envoyer le test','activity','primary'))
     case 'doProbe':{
@@ -294,7 +325,19 @@ async function act(a,v){
     case 'saveTeam':p=await rpc('configure',{id:p.id,brief:$('#brief').value,team:readTeam()});close();render();return
     case 'run':if(!p.demo)return modal('Lancer la mission ?',(p.team.length===1?'<div class="notice">'+L('Deux rôles sur un même modèle local. La relecture ne sera pas indépendante.','Two roles use the same local model. Review is not independent.','Beide rollen gebruiken hetzelfde lokale model. De controle is niet onafhankelijk.')+'</div>':'')+'<p>Le brief, les notes cochées et les productions seront transmis aux IA sélectionnées. Un client installé peut utiliser un service distant.</p><div class="inset panel">'+p.team.map(t=>'<div class="row">'+avatar(t.id)+e(t.name)+' · '+e(t.model)+' ('+e(t.mode)+')</div>').join('')+'</div><p>'+p.notes.filter(n=>n.shared).length+' note(s) incluse(s). Jusqu’à '+(19+Math.max(2,p.team.length))+' appels potentiellement facturés. Aucun fichier existant ne sera lu par les IA.</p>'+limits(),btn('close','Annuler')+btn('confirm','Lancer','play','primary'))
     // La simulation est locale.
-    case 'confirm':await rpc('run',{id:p.id,team:p.team,brief:p.brief,previous:$('#previous')?.value,budget:Number($('#budget')?.value)});return change('project',p.id)
+    case 'confirm':await rpc('run',{id:p.id,team:p.team,brief:p.brief,previous:$('#previous')?.value,approvePlan:!!$('#reviewPlan')?.checked,budget:Number($('#budget')?.value)});return change('project',p.id)
+    case 'plan':return reviewPlan()
+    case 'planReply':{
+      const tasks=all('.roleRow').map(row=>({id:row.dataset.task,author:row.querySelector('.author').value,reviewer:row.querySelector('.reviewer').value}))
+      if(tasks.some(t=>t.author===t.reviewer))throw Error(L('Sélectionne un contrôleur différent pour chaque auteur.','Choose a different reviewer for each author.','Kies voor elke auteur een andere controleur.'))
+      await rpc('planReply',{id:p.id,request:v,tasks})
+      return change('project',p.id)
+    }
+    case 'vault':return modal(L('Exporter vers Obsidian','Export to Obsidian','Exporteren naar Obsidian'),'<p>'+L('Oscar créera un nouveau dossier Markdown dans le projet. Il contiendra toutes les notes, y compris les notes privées, et les bilans des missions.','Oscar will create a new Markdown folder in this project with all notes, including private ones, and mission summaries.','Oscar maakt een nieuwe Markdown-map in je project met alle notities, ook privénotities, en de opdrachtverslagen.')+'</p>',btn('close','Annuler')+btn('vaultSave',L('Créer la copie','Create copy','Kopie maken'),'download','primary'))
+    case 'vaultSave':{
+      const path=await rpc('vault',{id:p.id})
+      return modal(L('Copie prête','Copy ready','Kopie gereed'),'<p>'+L('Ouvre ce dossier comme coffre dans Obsidian.','Open this folder as a vault in Obsidian.','Open deze map als kluis in Obsidian.')+'</p><textarea readonly class="path" rows="3">'+e(path)+'</textarea>',btn('close','Terminé'))
+    }
     case 'transfer':{
       const r=p.request
       if(!r)throw Error('Aucun transfert en attente.')
@@ -343,6 +386,10 @@ document.addEventListener('click',async ev=>{
 })
 document.addEventListener('change',ev=>{
   const el=ev.target
+  if(el.closest('.roleRow')){
+    const row=el.closest('.roleRow'),other=row.querySelector(el.classList.contains('author')?'.reviewer':'.author')
+    if(other.value===el.value)other.value=[...other.options].find(o=>o.value!==el.value).value
+  }
   if(el.id==='session'){idx=+el.value;tab='log';render()}
   if(el.classList.contains('protocol')){
     const row=el.closest('.agentconfig'),a=agent(row.dataset.id),m=a.modes.find(x=>x.id===el.value)

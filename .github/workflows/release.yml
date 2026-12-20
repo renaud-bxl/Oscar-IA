@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           node desktop/stage.cjs
-          node --test test/*.test.mjs desktop/desktop.test.cjs
+          node --test test/*.test.mjs desktop/*.test.cjs
 
   build:
     needs: check
