@@ -1,15 +1,15 @@
-[![Oscar IA - G · Multi-agent desktop workspace · Atelier multi-IA](docs/social.png)](https://renaud-bxl.github.io/Oscar-IA-G/)
+[![Oscar IA · Multi-agent desktop workspace · Atelier multi-IA](docs/social.png)](https://renaud-bxl.github.io/Oscar-IA/)
 
 <div align="center">
 
-[**Download · Télécharger**](https://github.com/renaud-bxl/Oscar-IA-G/releases/latest)　•　[**Installation**](https://renaud-bxl.github.io/Oscar-IA-G/install.html)　•　[**Site**](https://renaud-bxl.github.io/Oscar-IA-G/)　•　[**Français**](#français)
+[**Download · Télécharger**](https://github.com/renaud-bxl/Oscar-IA/releases/latest)　•　[**Installation**](https://renaud-bxl.github.io/Oscar-IA/install.html)　•　[**Site**](https://renaud-bxl.github.io/Oscar-IA/)　•　[**Français**](#français)
 
 **macOS Apple Silicon　/　Windows x64　/　Linux x64**  
 English · Français · Nederlands
 
 </div>
 
-# Oscar IA - G
+# Oscar IA
 
 Describe a project once. Oscar turns the brief into tasks, lets your chosen models bid for each role, and sends drafts to a second reviewer. You can see what changed, keep decisions in a linked notebook, and export the approved files into a fresh folder.
 
@@ -17,9 +17,9 @@ Describe a project once. Oscar turns the brief into tasks, lets your chosen mode
 
 | Start here | What you get |
 |---|---|
-| [macOS](https://renaud-bxl.github.io/Oscar-IA-G/install.html#macos) | Native Swift and WebKit window, folder picker and experimental accessibility controls |
-| [Windows](https://renaud-bxl.github.io/Oscar-IA-G/install.html#windows) | Windows setup wizard (.exe) |
-| [Linux](https://renaud-bxl.github.io/Oscar-IA-G/install.html#linux) | Self-contained AppImage |
+| [macOS](https://renaud-bxl.github.io/Oscar-IA/install.html#macos) | Native Swift and WebKit window, folder picker and experimental accessibility controls |
+| [Windows](https://renaud-bxl.github.io/Oscar-IA/install.html#windows) | Windows setup wizard (.exe) |
+| [Linux](https://renaud-bxl.github.io/Oscar-IA/install.html#linux) | Self-contained AppImage |
 
 ### Bring your own models
 
@@ -39,9 +39,9 @@ Décris ton projet et choisis ton équipe. Oscar répartit les tâches selon les
 
 | Installer | Version |
 |---|---|
-| [macOS](https://renaud-bxl.github.io/Oscar-IA-G/install.html#macos) | Fenêtre native Swift et WebKit, sélection de dossiers et pilotage expérimental |
-| [Windows](https://renaud-bxl.github.io/Oscar-IA-G/install.html#windows) | Assistant d’installation (.exe) |
-| [Linux](https://renaud-bxl.github.io/Oscar-IA-G/install.html#linux) | AppImage autonome |
+| [macOS](https://renaud-bxl.github.io/Oscar-IA/install.html#macos) | Fenêtre native Swift et WebKit, sélection de dossiers et pilotage expérimental |
+| [Windows](https://renaud-bxl.github.io/Oscar-IA/install.html#windows) | Assistant d’installation (.exe) |
+| [Linux](https://renaud-bxl.github.io/Oscar-IA/install.html#linux) | AppImage autonome |
 
 ### Choisir ses IA
 

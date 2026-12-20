@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0e0e15">
-  <meta name="description" content="Install Oscar IA - G on macOS, Windows or Linux. Find the latest available build, setup instructions and troubleshooting steps.">
+  <meta name="description" content="Install Oscar IA on macOS, Windows or Linux. Find the latest available build, setup instructions and troubleshooting steps.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Oscar IA - G">
-  <meta property="og:title" content="Oscar IA - G · Installation guide">
+  <meta property="og:site_name" content="Oscar IA">
+  <meta property="og:title" content="Oscar IA · Installation guide">
   <meta property="og:description" content="A desktop workspace for projects shared by multiple AI models. macOS, Windows and Linux.">
-  <meta property="og:url" content="https://renaud-bxl.github.io/Oscar-IA-G/install.html">
-  <meta property="og:image" content="https://renaud-bxl.github.io/Oscar-IA-G/social.png">
-  <meta property="og:image:alt" content="Oscar IA - G">
+  <meta property="og:url" content="https://renaud-bxl.github.io/Oscar-IA/install.html">
+  <meta property="og:image" content="https://renaud-bxl.github.io/Oscar-IA/social.png">
+  <meta property="og:image:alt" content="Oscar IA">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://renaud-bxl.github.io/Oscar-IA-G/social.png">
-  <title>Oscar IA - G · Installation guide</title>
+  <meta name="twitter:image" content="https://renaud-bxl.github.io/Oscar-IA/social.png">
+  <title>Oscar IA · Installation guide</title>
   <link rel="icon" href="logo.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="art.js"></script>
@@ -27,11 +27,11 @@
 <body class="guide">
   <a class="skip" href="#setup" data-fr="Accéder aux téléchargements">Skip to downloads</a>
   <header class="wrap">
-    <a class="brand" href="./"><img src="logo.svg" width="36" height="36" alt="">Oscar IA - G</a>
+    <a class="brand" href="./"><img src="logo.svg" width="36" height="36" alt="">Oscar IA</a>
     <nav>
       <a class="guide-link" href="./" data-fr="Accueil">Home</a>
       <a href="#help" data-fr="Dépannage">Troubleshooting</a>
-      <a class="external" href="https://github.com/renaud-bxl/Oscar-IA-G">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="external" href="https://github.com/renaud-bxl/Oscar-IA">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
     <div class="language" role="group" aria-label="Language / Langue">
       <button lang="en" aria-label="English" data-lang="en" aria-pressed="true">EN</button>
@@ -42,7 +42,7 @@
     <div class="guide-head">
       <div>
         <p class="eyebrow"><span class="beacon"></span><span data-fr="Guide d’installation · bêta">Installation guide · beta</span></p>
-        <h1 data-fr="Installe Oscar IA - G">Install Oscar IA - G</h1>
+        <h1 data-fr="Installe Oscar IA">Install Oscar IA</h1>
         <p data-fr="Choisis ton système et télécharge l’application de bureau. Node.js est inclus.">Choose your operating system and download the desktop app. Node.js is included.</p>
       </div>
       <canvas id="guide-art" aria-hidden="true"></canvas>
@@ -59,9 +59,9 @@
           <svg width="22" height="22" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="23" height="20" rx="4"/><path d="M8 10l4 4-4 4m7 0h5"/></svg>Linux
         </button>
       </div>
-      <a class="external" href="https://github.com/renaud-bxl/Oscar-IA-G/releases"><span data-fr="Toutes les versions">All releases</span> <span aria-hidden="true">↗</span></a>
+      <a class="external" href="https://github.com/renaud-bxl/Oscar-IA/releases"><span data-fr="Toutes les versions">All releases</span> <span aria-hidden="true">↗</span></a>
     </div>
-    <noscript><p>Downloads / Téléchargements</p><p><a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/Oscar-IA-macOS-arm64.dmg">macOS DMG</a> · <a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/Oscar-IA-Windows-x64.exe">Windows EXE</a> · <a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/Oscar-IA-Linux-x64.AppImage">Linux AppImage</a> · <a href="https://github.com/renaud-bxl/Oscar-IA-G/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></p></noscript>
+    <noscript><p>Downloads / Téléchargements</p><p><a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/Oscar-IA-macOS-arm64.dmg">macOS DMG</a> · <a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/Oscar-IA-Windows-x64.exe">Windows EXE</a> · <a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/Oscar-IA-Linux-x64.AppImage">Linux AppImage</a> · <a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></p></noscript>
     <section class="setup-panel" role="tabpanel" data-system="mac" id="mac-panel" aria-labelledby="mac-tab" tabindex="0">
       <div class="package">
         <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>macOS</h2><p data-fr="Puce Apple · macOS 13 ou ultérieur">Apple silicon · macOS 13 or later</p></div></div>
@@ -130,14 +130,14 @@
       <div>
         <details open><summary data-fr="Comment vérifier le fichier ?">How do I verify a download?</summary><p data-fr="Sur GitHub, ouvre la version qui correspond au fichier téléchargé. Télécharge SHA256SUMS.txt, puis compare l’empreinte affichée par la commande ci-dessous avec la ligne portant le nom exact de ton fichier. Exécute la commande dans le dossier du téléchargement. En cas de différence, n’ouvre pas le fichier.">On GitHub, open the matching release. Download SHA256SUMS.txt, then run the command below in your download folder. Compare its output with the checksum listed for your exact filename. If they differ, do not open the file.</p><b class="shell-label"></b><code id="checksum-command" dir="ltr"></code></details>
         <details><summary data-fr="Aucun téléchargement ne s’affiche">No download appears</summary><p data-fr="Relance la vérification ou consulte « Toutes les versions ». Un fichier absent n’a peut-être pas encore été publié. Les archives de code source de GitHub ne sont pas des installateurs.">Retry the check or open All releases. The installer may not have been published yet. GitHub source archives are not installers.</p></details>
-        <details><summary data-fr="Comment utiliser un modèle local ?">How do I run a local model?</summary><p data-fr="Le moteur local est facultatif. Installe llama.cpp avec llama-server ou llama-completion. Dans Oscar Local, ajoute un modèle GGUF de confiance, vérifie la mémoire estimée et active-le. Ollama et LM Studio sont aussi pris en charge.">The local engine is optional. Install llama.cpp with llama-server or llama-completion. In Oscar Local, add a trusted GGUF model, check its estimated memory use and activate it. Ollama and LM Studio are also supported.</p><a class="source" href="https://github.com/renaud-bxl/Oscar-IA-G/blob/main/MOTEUR.md" data-fr="Guide du moteur local ↗">Local engine guide (French) ↗</a></details>
+        <details><summary data-fr="Comment utiliser un modèle local ?">How do I run a local model?</summary><p data-fr="Le moteur local est facultatif. Installe llama.cpp avec llama-server ou llama-completion. Dans Oscar Local, ajoute un modèle GGUF de confiance, vérifie la mémoire estimée et active-le. Ollama et LM Studio sont aussi pris en charge.">The local engine is optional. Install llama.cpp with llama-server or llama-completion. In Oscar Local, add a trusted GGUF model, check its estimated memory use and activate it. Ollama and LM Studio are also supported.</p><a class="source" href="https://github.com/renaud-bxl/Oscar-IA/blob/main/MOTEUR.md" data-fr="Guide du moteur local ↗">Local engine guide (French) ↗</a></details>
         <details><summary data-fr="Le pilote ne détecte pas ma fenêtre sur Mac">Copilot cannot read my Mac window</summary><p data-fr="Dans Réglages Système → Confidentialité et sécurité → Accessibilité, vérifie l’accès d’Oscar. Affiche la fenêtre et ferme ses boîtes de dialogue. Les applications sensibles et certains contrôles sont exclus.">Check Oscar’s access under System Settings → Privacy &amp; Security → Accessibility. Show the window and close its dialogs. Sensitive apps and some controls are excluded.</p></details>
       </div>
     </section>
   </main>
   <footer class="wrap">
-    <a class="brand" href="./"><img src="logo.svg" width="26" height="26" alt="">Oscar IA - G</a>
-    <div><a href="https://github.com/renaud-bxl/Oscar-IA-G" data-fr="Code source">Source code</a><a href="https://github.com/renaud-bxl/Oscar-IA-G/releases" data-fr="Versions">Releases</a></div>
+    <a class="brand" href="./"><img src="logo.svg" width="26" height="26" alt="">Oscar IA</a>
+    <div><a href="https://github.com/renaud-bxl/Oscar-IA" data-fr="Code source">Source code</a><a href="https://github.com/renaud-bxl/Oscar-IA/releases" data-fr="Versions">Releases</a></div>
   </footer>
 </body>
 </html>

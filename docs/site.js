@@ -1,6 +1,6 @@
 'use strict'
 
-const repository = 'renaud-bxl/Oscar-IA-G'
+const repository = 'renaud-bxl/Oscar-IA'
 const releaseAPI = 'https://api.github.com/repos/' + repository + '/releases?per_page=20'
 
 // These are the stable native filenames published in v0.1.0-beta.3.
@@ -152,8 +152,8 @@ function bootPage() {
   }
   function translate(){
     document.documentElement.lang = locale
-    document.title = guide ? t('Oscar IA - G · Installation guide','Oscar IA - G · Guide d’installation') :
-      t('Oscar IA - G · Desktop preview','Oscar IA - G · Application de bureau en bêta')
+    document.title = guide ? t('Oscar IA · Installation guide','Oscar IA · Guide d’installation') :
+      t('Oscar IA · Desktop preview','Oscar IA · Application de bureau en bêta')
     for (const [el,english] of original) el.textContent = t(english,el.dataset.fr)
     for (const el of all('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang===locale))
     label()
