@@ -1,0 +1,240 @@
+'use strict'
+
+const repository = 'renaud-bxl/Oscar-IA-G'
+const releaseAPI = 'https://api.github.com/repos/' + repository + '/releases?per_page=20'
+
+// Match only uploaded desktop builds. Never construct a download URL from a guessed name.
+function identifyAsset(asset) {
+  const name = asset?.name
+  if (typeof name !== 'string' || !/^oscar/i.test(name) || !asset.size || asset.state !== 'uploaded') return
+  if (/(?:uninstall|debug|source|symbols|\.blockmap|\.partial)/i.test(name)) return
+  const portable = /^Oscar-IA-G-(Windows|Linux)-portable\.zip$/i.exec(name)
+  let platform
+  if (portable) platform = portable[1].toLowerCase()==='windows' ? 'win' : 'linux'
+  else if (/portable/i.test(name)) return
+  else if (/\.exe$/i.test(name)) platform = 'win'
+  else if (/\.AppImage$/i.test(name)) platform = 'linux'
+  else if (/\.dmg$/i.test(name) || (/\.zip$/i.test(name) && /(?:mac(?:os)?|darwin|osx|\.app\.|apple.silicon)/i.test(name))) platform = 'mac'
+  if (!platform) return
+  let url
+  try {
+    url = new URL(asset.browser_download_url)
+    const prefix = '/' + repository.toLowerCase() + '/releases/download/'
+    if (url.origin !== 'https://github.com' || url.username || url.password ||
+        !url.pathname.toLowerCase().startsWith(prefix) || url.search || url.hash ||
+        decodeURIComponent(url.pathname.split('/').pop()) !== name) return
+  } catch {return}
+  const arch = /(?:universal|fat64)/i.test(name) ? 'Universal' :
+    /(?:arm64|aarch64|apple.silicon)/i.test(name) ? (platform === 'mac' ? 'Apple silicon' : 'ARM64') :
+    /(?:x86[_.-]64|x64|amd64|intel)/i.test(name) ? (platform==='mac' ? 'Intel' : 'x64') : ''
+  const format = /\.appimage$/i.test(name) ? 'AppImage' : name.split('.').pop().toUpperCase()
+  return {platform,name,arch,format,size:asset.size,url:url.href,portable:Boolean(portable)}
+}
+
+function collectBuilds(releases) {
+  if (!Array.isArray(releases)) throw new Error('Invalid release list')
+  const result = { mac:[], win:[], linux:[] }
+  const available = releases.filter(r => r && !r.draft && r.published_at && Array.isArray(r.assets))
+    .sort((a,b) => Date.parse(b.published_at) - Date.parse(a.published_at))
+  // The newest published release per platform may differ while a build is in progress.
+  for (const release of available) {
+    for (const asset of release.assets) {
+      const file = identifyAsset(asset)
+      if (!file) continue
+      const group = result[file.platform]
+      if (group.length && group[0].tag !== release.tag_name) continue
+      if (group.some(item => item.url === file.url)) continue
+      group.push({...file,tag:release.tag_name,preview:release.prerelease})
+    }
+  }
+  for (const [platform, files] of Object.entries(result)) {
+    if (files.some(file => !file.portable)) result[platform]=files.filter(file => !file.portable)
+  }
+  return result
+}
+
+function bootPage() {
+  const find = selector => document.querySelector(selector)
+  const all = selector => [...document.querySelectorAll(selector)]
+  const original = all('[data-fr]').map(element => [element,element.textContent])
+  const retry = find('#retry')
+  const releaseState = find('#release-state')
+  const media = matchMedia('(prefers-reduced-motion: reduce)')
+  const pause = find('.motion')
+  const guide = Boolean(find('main[data-guide]'))
+  let running = !media.matches
+  let locale = (navigator.languages || [navigator.language]).find(code => /^(fr|en)\b/i.test(code))?.slice(0,2).toLowerCase() || 'en'
+  try {
+    const saved = localStorage.getItem('oscar-page-locale')
+    if (saved==='fr' || saved==='en') locale = saved
+  } catch { /* Browser storage is optional. */ }
+  const t = (en,fr) => locale==='fr' ? fr : en
+  let status = 'pending', results = null
+  const label = () => {
+    if (!pause) return
+    const text = running ? t('Pause animation','Mettre l’animation en pause') : t('Play animation','Relancer l’animation')
+    pause.setAttribute('aria-label',text)
+    pause.title = text
+    pause.setAttribute('aria-pressed',String(!running))
+  }
+  function showFiles() {
+    let count = 0
+    for (const system of ['mac','win','linux']) {
+      const card = find('[data-system="'+system+'"]')
+      const section = card.querySelector('.files')
+      const files = results?.[system] || []
+      card.dataset.package = !files.length ? 'unknown' : files[0].portable ? 'portable' : 'native'
+      section.replaceChildren()
+      if (!files.length) {
+        const placeholder = document.createElement('span')
+        placeholder.className = 'unavailable'
+        placeholder.textContent = status==='pending' ? t('Checking…','Vérification…') :
+          status==='failed' ? t('Availability unknown','Disponibilité inconnue') : t('No build published yet','Aucune version publiée')
+        section.append(placeholder)
+      }
+      for (const file of files) {
+        count++
+        const wrapper = document.createElement('div')
+        const anchor = document.createElement('a')
+        anchor.href = file.url
+        anchor.className = 'file'
+        anchor.title = file.name
+        anchor.setAttribute('aria-label',t('Download ','Télécharger ')+file.name)
+        anchor.innerHTML = icon('download',18)
+        const format = file.portable ? t('portable ZIP','le ZIP portable') : file.format
+        anchor.append(document.createTextNode(t('Download ','Télécharger ')+format+(file.arch?' · '+file.arch:'')))
+        const meta = document.createElement('p')
+        meta.className='meta'
+        const size = (file.size/1e6).toLocaleString(locale,{maximumFractionDigits:1})
+        const weight = file.size < 1000000 ? Math.ceil(file.size/1000).toLocaleString(locale)+t(' KB',' ko') : size+t(' MB',' Mo')
+        meta.textContent = [file.tag,file.preview?t('Preview','Bêta'):null,weight].filter(Boolean).join(' · ')
+        if (guide) {
+          const filename = document.createElement('span')
+          filename.className = 'filename'
+          filename.textContent = file.name
+          meta.append(filename)
+        }
+        wrapper.append(anchor,meta)
+        section.append(wrapper)
+      }
+    }
+    retry.hidden = status==='pending' || (status==='ok' && count>0)
+    releaseState.textContent = status==='pending'
+      ? t('Checking releases on GitHub…','Vérification des versions sur GitHub…')
+      : status==='failed'
+      ? t('Could not check downloads. See All releases on GitHub.','Vérification impossible. Consulte Toutes les versions sur GitHub.')
+      : !count
+      ? t('No installers found in recent public releases.','Aucun installateur dans les dernières versions publiques.')
+      : t('Latest available build per system, from GitHub Releases. Check the release notes before installing.',
+          'Dernière version disponible par système sur GitHub. Consulte les notes de version avant l’installation.')
+  }
+  async function check() {
+    status='pending'
+    results=null
+    showFiles()
+    const cancellation = new AbortController()
+    const timer = setTimeout(()=>cancellation.abort(),9000)
+    try {
+      const response = await fetch(releaseAPI, {signal:cancellation.signal,credentials:'omit',
+        headers:{Accept:'application/vnd.github+json'},referrerPolicy:'no-referrer'})
+      if (!response.ok) throw Error('HTTP '+response.status)
+      results = collectBuilds(await response.json())
+      status='ok'
+    } catch {status='failed'}
+    finally {clearTimeout(timer);showFiles()}
+  }
+  function translate(){
+    document.documentElement.lang = locale
+    document.title = guide ? t('Oscar IA - G · Installation guide','Oscar IA - G · Guide d’installation') :
+      t('Oscar IA - G · Desktop preview','Oscar IA - G · Application de bureau en bêta')
+    for (const [el,english] of original) el.textContent = t(english,el.dataset.fr)
+    for (const el of all('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang===locale))
+    label()
+    showFiles()
+  }
+  all('[data-lang]').forEach(button => button.addEventListener('click',()=>{
+    locale=button.dataset.lang
+    try { localStorage.setItem('oscar-page-locale',locale) } catch { /* no persistent storage */ }
+    translate()
+  }))
+  retry.addEventListener('click',check)
+  for (const el of all('[data-icon]')) el.insertAdjacentHTML('beforeend',icon(el.dataset.icon,23))
+  translate()
+  check()
+  if (guide) return
+
+  // The app's mesh is rendered once per resize. Only the small orbiting highlights move.
+  const scene = find('.visual')
+  const mesh = find('#mesh')
+  const layer = find('#particles')
+  const context = layer.getContext('2d')
+  if (!context || !mesh.getContext('2d')) return
+  let width, height, raf, visible = true, elapsed = 0, last = 0
+  function frame() {
+    const c = context, tau = Math.PI*2
+    c.clearRect(0,0,width,height)
+    c.save()
+    c.translate(width*.57,height*.5)
+    c.scale(height/300,height/300)
+    c.rotate(-.30)
+    c.globalCompositeOperation = 'lighter'
+    for (let i=0;i<48;i++) {
+      const a=i*2.39996+elapsed*(.085+.023*(i%5)), b=i*1.35, t=b+2*a
+      const radius=96+35*Math.cos(t)+10*Math.sin(3*a+b)
+      const x=radius*Math.cos(a)*1.22+12*Math.cos(3*a+b)
+      const y=radius*Math.sin(a)*.66+33*Math.sin(t)+17*Math.cos(2*a)
+      const s=.45+(i%5)*.22
+      c.globalAlpha=.55+.35*Math.sin(elapsed*1.25+i)
+      c.fillStyle=i%2?'#e1edff':'#eec8ff'
+      c.shadowColor='#9b80ff'
+      c.shadowBlur=6
+      c.beginPath()
+      c.arc(x,y,s,0,tau)
+      c.fill()
+    }
+    c.restore()
+  }
+  function resize(){
+    width = mesh.offsetWidth
+    height = mesh.offsetHeight
+    if (!width || !height) return
+    drawArt(mesh,'orb')
+    layer.width = mesh.width
+    layer.height = mesh.height
+    context.setTransform(layer.width/width,0,0,layer.height/height,0,0)
+    frame()
+  }
+  function step(now) {
+    if (now-last >= 32) {
+      elapsed += Math.min(60,now-last)/1000
+      last=now
+      frame()
+    }
+    raf=requestAnimationFrame(step)
+  }
+  function update(){
+    cancelAnimationFrame(raf)
+    label()
+    const animate=running && visible && !document.hidden
+    scene.classList.toggle('moving',animate)
+    if (animate) raf=requestAnimationFrame(step)
+  }
+  pause.hidden=false
+  pause.addEventListener('click',()=>{running=!running;update()})
+  media.addEventListener?.('change',event=>{running=!event.matches;update()})
+  document.addEventListener('visibilitychange',update)
+  if (window.IntersectionObserver) new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;update()
+  }).observe(scene)
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(scene)
+  else window.addEventListener('resize',resize)
+  resize()
+  update()
+}
+if (typeof document !== 'undefined') bootPage()
+if (typeof window !== 'undefined' && typeof window.brandIcon === 'function') {
+  document.querySelectorAll('[data-brand]').forEach(item => {
+    item.insertAdjacentHTML('afterbegin', window.brandIcon(item.dataset.brand))
+    item.querySelector('svg')?.setAttribute('aria-hidden','true')
+  })
+}

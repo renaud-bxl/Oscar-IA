@@ -1,0 +1,61 @@
+.guide .wrap {max-width:1060px}
+.guide-head {position:relative;padding:52px 0 42px;isolation:isolate}
+.guide-head h1,html[lang=fr] .guide-head h1 {font-size:clamp(35px,5vw,63px);margin:14px 0 16px;letter-spacing:-.055em}
+.guide-head p {max-width:65%}
+#guide-art {position:absolute;top:50%;right:-2%;transform:translateY(-50%);width:35%;aspect-ratio:1.55;z-index:-1;mask-image:radial-gradient(ellipse at 57% 50%,#000 45%,transparent 73%);-webkit-mask-image:radial-gradient(ellipse at 57% 50%,#000 45%,transparent 73%);pointer-events:none}
+.platform-row,.os-tabs,.os-tabs button,.package-title {display:flex;align-items:center}
+.platform-row {gap:16px;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap}
+.platform-row .external {font-size:14px;color:#cdbbff}
+.os-tabs {display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:#15151f}
+.os-tabs button {padding:10px 20px;gap:10px;justify-content:center;line-height:1.55;border-radius:10px;color:#bbb9cb;font-size:15px;font-weight:560}
+.os-tabs button[aria-selected=true] {background:#3a3057;color:#e5dcff;box-shadow:inset 0 0 0 1px #685a97}
+.os-tabs button:hover {color:#fff}
+.setup-panel {display:grid;grid-template-columns:34% 1fr;border:1px solid #333346;border-radius:20px;background:#161620;overflow:hidden}
+.setup-panel:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.package,.instructions {padding:clamp(24px,3vw,39px)}
+.package {background:radial-gradient(ellipse at 25% 0,#352d5099,transparent 70%),#1c1c29;border-right:1px solid #333346}
+.package-title {gap:13px;margin-bottom:29px}
+.package-title h2 {font-size:26px;margin-bottom:5px}
+.package-title p {font-size:13px;color:#c7c5d9}
+.package .files {margin-bottom:20px}
+.package .file {padding:14px 10px;line-height:1.35}
+.filename {display:block;margin-top:3px;color:var(--dim);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.package .fine {font-size:14px;color:#b9b8cb;border-top:1px solid #ffffff19;padding-top:18px}
+.instructions h2 {font-size:25px;line-height:1.23}
+.instructions ol {padding:0;list-style-type:none;counter-reset:guide;margin:24px 0 0}
+.instructions li {counter-increment:guide;position:relative;padding:0 0 22px 48px}
+.instructions li::before {content:counter(guide);display:grid;place-items:center;position:absolute;top:-3px;left:0;width:31px;height:31px;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums;border:1px solid #51466c;border-radius:50%;background:#27223b;color:#d1c1ff}
+.instructions li:not(:last-child)::after {content:"";position:absolute;left:16px;top:36px;bottom:9px;width:1px;background:#3a3552}
+.instructions h3 {font-size:17px;line-height:1.4;letter-spacing:-.019em}
+.instructions p {font-size:15px;margin-top:5px}
+.caution {border-left:2px solid #d6a177;padding:4px 0 4px 15px;color:#d6c6bd;font-size:14px}
+.guide .release-info {margin:16px 0 44px}
+.guide code {display:block;color:#dbd4fa;margin-top:10px;font-size:13px;border:1px solid var(--line);border-radius:9px;background:#111119;padding:10px 14px;user-select:all;overflow-wrap:anywhere}
+.guide a.source {display:inline-flex;font-size:14px;color:var(--accent);margin-top:12px}
+.guide .faq {border-bottom:1px solid var(--line)}
+@media(max-width:890px){
+  .setup-panel {grid-template-columns:39% 1fr}
+  .package,.instructions {padding:24px}
+  .package-title img {width:33px;height:33px}
+  .os-tabs button {padding:10px 15px}
+}
+@media(max-width:710px){
+  .guide-head {padding:34px 0 27px}
+  .guide-head p {max-width:100%}
+  #guide-art {display:none}
+  .platform-row {gap:11px}
+  .setup-panel {grid-template-columns:1fr}
+  .package {border-right:none;border-bottom:1px solid #333346}
+  .package-title {margin-bottom:18px}
+  .os-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .os-tabs button {gap:7px;padding:10px 4px;font-size:14px}
+  .os-tabs button svg {width:19px;height:19px}
+  .instructions h2 {font-size:22px}
+  .instructions li {padding-left:42px}
+  .package .fine {border:0;padding:0}
+  .package .files {margin-bottom:12px}
+}
+@media(max-width:405px){
+  .os-tabs button svg {display:none}
+  .instructions,.package {padding:21px 17px}
+}

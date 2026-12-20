@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0e0e15">
+  <meta name="description" content="Oscar IA - G is a desktop workspace for projects shared by multiple AI models. Find available preview builds for macOS, Windows and Linux.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Oscar IA - G">
+  <meta property="og:title" content="Oscar IA - G · Your AI team, one project">
+  <meta property="og:description" content="A desktop workspace for projects shared by multiple AI models. macOS, Windows and Linux.">
+  <meta property="og:url" content="https://renaud-bxl.github.io/Oscar-IA-G/">
+  <meta property="og:image" content="https://renaud-bxl.github.io/Oscar-IA-G/social.png">
+  <meta property="og:image:alt" content="Oscar IA - G">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://renaud-bxl.github.io/Oscar-IA-G/social.png">
+  <title>Oscar IA - G · Desktop preview</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="art.js"></script>
+  <script defer src="brands.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#install" data-fr="Accéder aux téléchargements">Skip to downloads</a>
+  <header class="wrap">
+    <a class="brand" href="./"><img src="logo.svg" width="36" height="36" alt="">Oscar IA - G</a>
+    <nav>
+      <a href="#workflow" data-fr="Fonctionnement">How it works</a>
+      <a class="guide-link" href="install.html" data-fr="Installation">Installation</a>
+      <a class="external" href="https://github.com/renaud-bxl/Oscar-IA-G">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <div class="language" role="group" aria-label="Language / Langue">
+      <button lang="en" aria-label="English" data-lang="en" aria-pressed="true">EN</button>
+      <button lang="fr" aria-label="Français" data-lang="fr" aria-pressed="false">FR</button>
+    </div>
+  </header>
+  <main>
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="intro">
+        <p class="eyebrow"><span class="beacon"></span><span data-fr="Application de bureau · bêta">Desktop app · beta</span></p>
+        <h1 id="headline"><span data-fr="Ton équipe d’IA,">Your AI team,</span> <em data-fr="un seul projet.">one project.</em></h1>
+        <p class="lede" data-fr="Décris ton projet et choisis tes modèles. Oscar répartit les tâches, confie la relecture à une autre IA et conserve les fichiers dans ton dossier.">Describe your project and choose your models. Oscar assigns each task, brings in another AI for review and keeps the files in your folder.</p>
+        <div class="cta">
+          <a class="primary" href="install.html"><span data-fr="Installer Oscar">Get Oscar</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6"/></svg></a>
+          <a class="quiet" href="#workflow" data-fr="Découvrir le projet">Explore the workflow</a>
+        </div>
+        <p class="platforms">macOS <span>·</span> Windows <span>·</span> Linux</p>
+      </div>
+      <div class="visual" aria-hidden="true">
+        <canvas id="mesh"></canvas>
+        <canvas id="particles"></canvas>
+      </div>
+      <button class="motion" type="button" aria-pressed="false" aria-label="Pause animation" hidden>
+        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/><path d="M4 2l9 6-9 6z"/></svg>
+      </button>
+    </section>
+    <section class="wrap partners" aria-labelledby="connections-title">
+      <h2 id="connections-title" data-fr="Choisis tes connexions">Choose your connections</h2>
+      <ul class="providers">
+        <li data-brand="openai">OpenAI</li><li data-brand="claude">Claude</li><li data-brand="gemini">Gemini</li>
+        <li data-brand="muse">Muse</li><li data-brand="mistral">Mistral</li><li data-brand="deepseek">DeepSeek</li>
+        <li data-brand="ollama">Ollama</li><li data-brand="lmstudio">LM Studio</li><li data-brand="oscar">Oscar Local</li>
+      </ul>
+    </section>
+    <section id="install" class="wrap framed" aria-labelledby="installer-title">
+      <div class="section-top">
+        <div>
+          <h2 id="installer-title" data-fr="Installe Oscar IA - G">Install Oscar IA - G</h2>
+          <p data-fr="Choisis la version qui correspond à ton système et à ton processeur.">Choose the build for your operating system and processor.</p>
+        </div>
+        <a class="external" href="https://github.com/renaud-bxl/Oscar-IA-G/releases"><span data-fr="Toutes les versions">All releases</span> <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="builds">
+        <article class="build" id="mac" data-system="mac">
+          <div class="build-head">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="5"/><path d="M16 3c-3 5-4 9-4 12h4q-.6 6 1 10M8 9v2m11-2v2M8 17q6 5 12 0"/></svg>
+            <h3>macOS</h3>
+          </div>
+          <p data-fr="Puce Apple · macOS 13 ou ultérieur">Apple silicon · macOS 13 or later</p>
+          <div class="files"></div>
+          <a class="setup-link" href="install.html#macos"><span data-fr="Guide d’installation macOS">macOS installation guide</span> <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="build" id="win" data-system="win">
+          <div class="build-head">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path d="M3 4h10v10H3zm12 0h10v10H15zM3 16h10v10H3zm12 0h10v10H15z"/></svg>
+            <h3>Windows</h3>
+          </div>
+          <p class="native-only" data-fr="Windows x64 · installateur NSIS">Windows x64 · NSIS installer</p>
+          <p class="portable-only" data-fr="ZIP portable · Node.js 22 ou plus récent">Portable ZIP · Node.js 22 or later</p>
+          <div class="files"></div>
+          <a class="setup-link" href="install.html#windows"><span data-fr="Guide d’installation Windows">Windows installation guide</span> <span aria-hidden="true">→</span></a>
+        </article>
+        <article class="build" id="linux" data-system="linux">
+          <div class="build-head">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="23" height="20" rx="4"/><path d="M8 10l4 4-4 4m7 0h5"/></svg>
+            <h3>Linux</h3>
+          </div>
+          <p class="native-only" data-fr="Linux x64 · AppImage portable">Linux x64 · portable AppImage</p>
+          <p class="portable-only" data-fr="ZIP portable · Node.js 22 ou plus récent">Portable ZIP · Node.js 22 or later</p>
+          <div class="files"></div>
+          <a class="setup-link" href="install.html#linux"><span data-fr="Guide d’installation Linux">Linux installation guide</span> <span aria-hidden="true">→</span></a>
+        </article>
+      </div>
+      <div class="release-info">
+        <p role="status" id="release-state" data-fr="Vérification des versions sur GitHub…">Checking releases on GitHub…</p>
+        <button type="button" id="retry" hidden data-fr="Réessayer">Try again</button>
+      </div>
+      <p class="safety" data-fr="Bêta de test. Sauvegarde tes projets. Si une empreinte SHA-256 est fournie sur GitHub, vérifie-la avant l’installation.">Test beta. Back up your projects. If GitHub lists a SHA-256 checksum, verify it before installing.</p>
+      <noscript><p>JavaScript is required to list installers. Consulte les versions sur GitHub pour télécharger l’application.</p></noscript>
+    </section>
+    <section class="wrap workflow" id="workflow" aria-labelledby="workflow-title">
+      <h2 id="workflow-title" data-fr="Du brief aux fichiers">From brief to files</h2>
+      <div class="steps">
+        <article>
+          <div class="step" data-icon="team">01</div>
+          <h3 data-fr="Compose ton équipe">Choose your team</h3>
+          <p data-fr="Sélectionne les IA par projet. Utilise une API, un client compatible ou le transfert manuel par copier-coller.">Choose AI services for each project. Use an API, a supported client or manual copy and paste.</p>
+        </article>
+        <article>
+          <div class="step" data-icon="activity">02</div>
+          <h3 data-fr="Suis la relecture">Follow the review</h3>
+          <p data-fr="Avec deux IA, l’une produit le fichier, l’autre le relit et peut demander des corrections. Vérifie le résultat avant de l’utiliser.">With two AI services, one drafts the file and the other reviews it and can request changes. Check the result before using it.</p>
+        </article>
+        <article>
+          <div class="step" data-icon="graph">03</div>
+          <h3 data-fr="Relie tes notes">Connect your notes</h3>
+          <p data-fr="Consulte les notes et les fichiers du projet sous forme de graphe. Choisis les notes à partager avec les modèles.">Explore project notes and files in a graph. Choose which notes to share with the models.</p>
+        </article>
+      </div>
+    </section>
+    <section class="wrap faq framed" aria-labelledby="qa-title">
+      <h2 id="qa-title" data-fr="Avant de démarrer">Before you start</h2>
+      <div>
+        <details open>
+          <summary data-fr="Puis-je essayer Oscar sans clé API ?">Can I try Oscar without an API key?</summary>
+          <p data-fr="Oui. La simulation Portfolio photo fonctionne hors ligne. Pour exécuter un vrai modèle local, configure Oscar Local avec llama.cpp et un fichier GGUF compatible, ou connecte Ollama ou LM Studio.">Yes. The photo portfolio simulation runs offline. To use a real local model, set up Oscar Local with llama.cpp and a compatible GGUF file, or connect Ollama or LM Studio.</p>
+        </details>
+        <details>
+          <summary data-fr="Quelles IA puis-je connecter ?">Which AI services can I connect?</summary>
+          <p data-fr="Oscar propose des connexions à OpenAI, Claude, Gemini, Muse, Mistral et DeepSeek. Les modes disponibles varient selon le fournisseur. Les abonnements aux applications ne couvrent pas forcément les appels API.">Oscar supports OpenAI, Claude, Gemini, Muse, Mistral and DeepSeek. Connection options vary by provider. App subscriptions may not cover API calls.</p>
+        </details>
+        <details>
+          <summary data-fr="Mes données restent-elles sur mon ordinateur ?">Does my data stay on my computer?</summary>
+          <p data-fr="Les fichiers du projet sont stockés sur ton disque. Une IA distante reçoit le brief, les notes partagées et des éléments du travail de l’équipe. Pour travailler hors ligne, utilise uniquement des moteurs locaux de confiance.">Project files are stored on your disk. Remote AI services receive your brief, shared notes and parts of the team’s work. For offline projects, use only trusted local engines.</p>
+        </details>
+        <details>
+          <summary data-fr="Oscar peut-il contrôler une application ?">Can Oscar control an app?</summary>
+          <p data-fr="Sur Mac, le pilote natif utilise l’accessibilité de macOS pour lire certains contrôles. Chaque clic, saisie ou défilement nécessite ton accord. Sur Windows et Linux, le pilote se limite à l’exercice simulé.">On Mac, the native copilot uses macOS Accessibility to read supported controls. Each click, text entry or scroll needs your approval. On Windows and Linux, the copilot is limited to the practice exercise.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span class="brand"><img src="logo.svg" width="26" height="26" alt="">Oscar IA - G</span>
+    <div><a href="https://github.com/renaud-bxl/Oscar-IA-G" data-fr="Code source">Source code</a><a href="https://github.com/renaud-bxl/Oscar-IA-G/releases" data-fr="Versions">Releases</a></div>
+    <p class="credits"><a href="https://github.com/lobehub/lobe-icons">LobeHub Icons · MIT</a> <span data-fr="Les marques appartiennent à leurs titulaires respectifs. Leur présence n’implique aucune approbation.">Trademarks belong to their respective owners. Their use does not imply endorsement.</span></p>
+  </footer>
+</body>
+</html>
