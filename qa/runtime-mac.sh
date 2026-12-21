@@ -44,7 +44,7 @@ awk -v d="$digest" '
 ' mac/runtime-setup.sh > "$root/local.sh"
 ! grep -q '/usr/bin/curl' "$root/local.sh" || exit 1
 bash -n "$root/local.sh"
-target="$HOME/Library/Application Support/be.oscaria.desktop.preview.build4/$release"
+target="$HOME/Library/Application Support/be.oscaria.desktop.preview.v2b10/$release"
 cp "$root/fixture.tar.gz" "$root/valid"
 printf 'bad file' > "$root/fixture.tar.gz"
 reject bash "$root/local.sh"
@@ -82,7 +82,13 @@ codesign --verify --strict --deep "$trial"
 [[ ! -L "$root/unzipped/Oscar IA/Applications" ]]
 [[ "$("$trial/Contents/Resources/runtime/node" --version)" == v24.24.0 ]]
 cmp "$app/Contents/Resources/runtime/node" "$trial/Contents/Resources/runtime/node"
-cmp "$app/Contents/Resources/bridge.mjs" "$trial/Contents/Resources/bridge.mjs"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$trial/Contents/Info.plist")" == be.oscaria.desktop ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$trial/Contents/Info.plist")" == 10 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$trial/Contents/Info.plist")" == 2.0.0 ]]
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :OscarReleaseVersion' "$trial/Contents/Info.plist")" == 2.0.0-beta.10 ]]
+for file in bridge.mjs core.mjs second-brain-personal.mjs second-brain.mjs; do
+  cmp "$file" "$trial/Contents/Resources/$file"
+done
 for file in app.js art.js second-brain.js second-brain.css style.css; do
   cmp "$trial/Contents/Resources/public/$file" "public/$file"
 done

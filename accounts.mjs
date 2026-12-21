@@ -61,7 +61,7 @@ export async function authorizeClient({id,binary,env,activeProcesses,signal}) {
           }catch{return finish(false)}
         }
       })
-      send('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'oscar-ia',version:'0.1.0'}})
+      send('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'oscar-ia',version:'2.0.0-beta.10'}})
     })
     return true
   }catch{throw error}

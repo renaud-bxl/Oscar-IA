@@ -10,9 +10,11 @@ cp -R public "$app/Contents/Resources"
 cat > "$app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Oscar IA Contrôle 4</string>
-<key>CFBundleIdentifier</key><string>be.oscaria.qa.visual.build4</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleName</key><string>Oscar IA Contrôle V2 bêta 10</string>
+<key>CFBundleIdentifier</key><string>be.oscaria.qa.visual.v2b10</string>
+<key>CFBundleVersion</key><string>10</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
+<key>OscarReleaseVersion</key><string>2.0.0-beta.10</string>
 <key>CFBundleExecutable</key><string>OscarControle</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>13.0</string>

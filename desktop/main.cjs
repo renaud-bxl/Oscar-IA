@@ -40,7 +40,7 @@ async function start() {
   if (quitting) return
   ipcMain.handle('oscar:request', request)
   window = new BrowserWindow({
-    title:'Oscar IA', width:1380, height:920, minWidth:860, minHeight:600,
+    title:'Oscar IA · V2 Beta 10', width:1380, height:920, minWidth:860, minHeight:600,
     icon:path.join(__dirname, 'icons', '512x512.png'), backgroundColor:'#101018', show:false,
     webPreferences:{
       preload:path.join(__dirname, 'preload.cjs'), session:isolated, sandbox:true,

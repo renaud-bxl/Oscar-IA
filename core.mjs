@@ -46,7 +46,7 @@ function exportFiles(project,session){
   return out
 }
 export function application({home=os.homedir(),preview=false,providers,ask,run,engine,pick,brain=secondBrain()}){
-  const config=path.join(home,preview?'.oscar-ia-preview-4':'.oscar-ia'), index=path.join(config,'projects.json'), base=path.join(home,preview?'Oscar IA Aperçu 4':'Oscar IA')
+  const config=path.join(home,preview?'.oscar-ia-preview-v2b10':'.oscar-ia'), index=path.join(config,'projects.json'), base=path.join(home,preview?'Oscar IA Aperçu V2 bêta 10':'Oscar IA')
   const settingsPath=path.join(config,'preferences.json')
   function prefs(recover=false){
     if(!fs.existsSync(settingsPath))return {}

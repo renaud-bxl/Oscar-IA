@@ -9,11 +9,11 @@ English · Français · Nederlands
 
 </div>
 
-# Oscar IA
+# Oscar IA · V2 bêta 10
 
-**New in the desktop beta** · [Second Brain](SECOND-BRAIN.md) is available under **Intelligence**, below the model catalog. Oscar IA is free. Second Brain is a paid, optional service. Select read access, write access or both. Review the reported permissions, then approve each search or addition. Local project memory remains separate. Live service compatibility is still being verified.
+**New in the desktop beta** · [Second Brain](SECOND-BRAIN.md) is available under **Intelligence**, below the model catalog. Oscar IA is free. Second Brain is a paid, optional service. Select read access, write access or both. Review the reported permissions, then approve each search or addition. Local project memory remains separate. A live connection succeeded in Preview 5. Search relevance and exports remain under review. [Known issues](RELEASE-DRAFT.md#english).
 
-**Nouveau dans la bêta de bureau** · [Second Brain](SECOND-BRAIN.md) est accessible sous **Intelligence**, juste après **Catalogue IA**. Oscar IA est gratuit. Second Brain est un service payant facultatif. Choisis la lecture, l’ajout ou les deux. Vérifie les droits annoncés et confirme chaque opération. La mémoire de chaque projet reste locale. La compatibilité avec le service réel reste à confirmer.
+**Nouveau dans la bêta de bureau** · [Second Brain](SECOND-BRAIN.md) est accessible sous **Intelligence**, juste après **Catalogue IA**. Oscar IA est gratuit. Second Brain est un service payant facultatif. Choisis la lecture, l’ajout ou les deux. Vérifie les droits annoncés et confirme chaque opération. La mémoire de chaque projet reste locale. La connexion réelle a réussi dans l’Aperçu 5. La pertinence de la recherche et les ajouts restent à vérifier. [Limites connues](RELEASE-DRAFT.md#français).
 
 Describe your project once. Your AI team proposes who should take each task and who should review it. Compare changes against an approved version and export the finished files to a new folder.
 

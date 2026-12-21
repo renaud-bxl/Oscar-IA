@@ -30,7 +30,7 @@ import Darwin
     private var storedKeys = Set<String>()
     private var panelOpen = false
     private let pilot = Pilot()
-    private let preview = Bundle.main.bundleIdentifier == "be.oscaria.desktop.preview.build4"
+    private let preview = Bundle.main.bundleIdentifier == "be.oscaria.desktop.preview.v2b10"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -45,6 +45,11 @@ import Darwin
         if lightPreview {
             if let system = nodePath(["/opt/homebrew/bin", "/usr/local/bin"]) {
                 startInterface(script, binary:system)
+            } else if Bundle.main.object(forInfoDictionaryKey:"OscarLocalOnly") as? Bool == true {
+                return fail(local(
+                    "Node.js 22 ou plus récent est introuvable dans /opt/homebrew/bin et /usr/local/bin. Cet aperçu ne télécharge aucun moteur.",
+                    "Node.js 22 or later was not found in /opt/homebrew/bin or /usr/local/bin. This preview will not download a runtime.",
+                    "Node.js 22 of hoger is niet gevonden in /opt/homebrew/bin of /usr/local/bin. Deze testversie downloadt geen runtime."))
             } else {
                 setupRuntime(script)
             }
@@ -63,7 +68,7 @@ import Darwin
 
     private func setupRuntime(_ script:URL) {
         let home = FileManager.default.homeDirectoryForCurrentUser
-        let runtime = home.appendingPathComponent("Library/Application Support/be.oscaria.desktop.preview.build4/node-v24.24.0-darwin-arm64/bin/node")
+        let runtime = home.appendingPathComponent("Library/Application Support/be.oscaria.desktop.preview.v2b10/node-v24.24.0-darwin-arm64/bin/node")
         let cached = FileManager.default.fileExists(atPath:runtime.path)
         let task = Process()
         task.executableURL = URL(fileURLWithPath:"/bin/bash")
@@ -146,7 +151,9 @@ import Darwin
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
         let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? ""
-        window.title = preview ? "Oscar IA · Aperçu " + build + (lightPreview ? " · Léger" : " · Node intégré") : "Oscar IA"
+        let label = local("V2 bêta ", "V2 beta ", "V2 bèta ") + build
+        let mode = lightPreview ? local("Léger", "Light", "Licht") : local("Node intégré", "Bundled Node", "Ingebouwde Node")
+        window.title = preview ? "Oscar IA · " + local("Aperçu ", "Preview ", "Voorbeeld ") + label + " · " + mode : "Oscar IA · " + label
         window.contentMinSize = NSSize(width: min(size.width, 980), height: min(size.height, 650))
         window.isReleasedWhenClosed = false
         window.contentView = web
@@ -237,6 +244,11 @@ import Darwin
         env["PATH"] = paths.joined(separator: ":")
         env["OSCAR_MAC_DESKTOP"] = "1"
         env["OSCAR_PREVIEW"] = preview ? "1" : "0"
+        if preview {
+            // engine.mjs and store.mjs otherwise share the installed app’s model directory.
+            env["OSCAR_HOME"] = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent(".oscar-ia-preview-v2b10").path
+        }
         env["UV_THREADPOOL_SIZE"] = "12"
         for (name, variable) in SecureKeys.names where !preview && name != "muse" {
             if let key = SecureKeys.read(name) {

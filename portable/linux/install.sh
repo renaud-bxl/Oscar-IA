@@ -27,7 +27,7 @@ fs.mkdirSync(path.dirname(link), {recursive:true})
 const desktop = [
   '[Desktop Entry]', 'Type=Application', 'Name=Oscar IA',
   'Comment=Local AI project workspace', 'Comment[fr]=Atelier local de projets IA',
-  'Exec="' + process.execPath + '" bridge.mjs --web',
+  'Exec="' + process.execPath + '" --import ./portable-profile.mjs bridge.mjs --web',
   'Path=' + dest + '/app', 'Terminal=true', 'Categories=Development;',
   'Icon=' + dest + '/app/public/logo.svg', ''
 ].join('\n')

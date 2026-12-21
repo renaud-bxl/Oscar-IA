@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync, realpathSync, rmSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
+import {mkdirSync, mkdtempSync, realpathSync, rmSync, readFileSync, readdirSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {setImmediate as tick} from 'node:timers/promises'
@@ -18,6 +18,30 @@ async function fixture(t){
   const {id,root}=await handle('create',{folder:home,name:'Essai',brief})
   return {home,id,open,handle,path:join(root,'.oscar-ia','project.json')}
 }
+
+test('Aperçu V2 bêta 10 · index et préférences distincts de l’Aperçu 5 et de la production',async t=>{
+  const {home,open,id}=await fixture(t)
+  const old=join(home,'.oscar-ia-preview-5')
+  mkdirSync(old)
+  writeFileSync(join(old,'projects.json'),'[{"id":"previous"}]')
+  writeFileSync(join(old,'preferences.json'),'{"lang":"nl","done":true}')
+  const preview=()=>application({home,preview:true})
+  const handle=preview(), initial=await handle('init')
+  assert.equal(initial.base,join(home,'Oscar IA Aperçu V2 bêta 10'))
+  assert.deepEqual(initial.projects,[])
+  assert.deepEqual(initial.settings,{lang:'fr',done:true})
+  await handle('settings',{folder:initial.base,lang:'en'})
+  const created=await handle('create',{folder:initial.base,name:'Séparé',brief})
+  assert.deepEqual(JSON.parse(readFileSync(join(home,'.oscar-ia-preview-v2b10','projects.json'),'utf8')).map(p=>p.id),[created.id])
+  const fresh=await preview()('init')
+  assert.equal(fresh.settings.lang,'en')
+  assert.deepEqual(fresh.projects.map(p=>p.id),[created.id])
+  const live=await open()('init')
+  assert.deepEqual(live.projects.map(p=>p.id),[id])
+  assert.deepEqual(live.settings,{})
+  assert.equal(readFileSync(join(old,'projects.json'),'utf8'),'[{"id":"previous"}]')
+  assert.equal(readFileSync(join(old,'preferences.json'),'utf8'),'{"lang":"nl","done":true}')
+})
 
 for(const action of ['cancel','shutdown']){
   test(action+' confirme seulement après avoir enregistré l’arrêt et invalidé le transfert',async t=>{

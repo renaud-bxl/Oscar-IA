@@ -83,21 +83,25 @@ fi
 [[ $mode == --build ]] || fail 'Compilation non demandée.'
 (
 echo '3/5 · Compilation du paquet privé. Aucun accès au trousseau de production.'
-app="$stage/Oscar-IA-Apercu.app"
+app="$stage/Oscar-IA-Apercu-v2b10.app"
 OSCAR_PREVIEW=1 /bin/bash "$src/mac/build.sh" "$app"
-archive="$stage/Oscar-IA-Prive-macOS-arm64.zip"
+archive="$stage/Oscar-IA-Prive-v2b10-macOS-arm64.zip"
 /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
 /usr/bin/ditto -x -k "$archive" "$stage/extrait"
-app="$stage/extrait/Oscar-IA-Apercu.app"
+app="$stage/extrait/Oscar-IA-Apercu-v2b10.app"
 bin="$app/Contents/Resources/runtime/node"
 echo '4/5 · Contrôle de la copie décompressée.'
 /usr/bin/codesign --verify --strict --deep --verbose=2 "$app"
 /usr/bin/cmp "$OSCAR_NODE" "$bin"
 /usr/bin/cmp "$OSCAR_NODE_LICENSE" "$app/Contents/Resources/runtime/LICENSE"
-/usr/bin/cmp "$src/bridge.mjs" "$app/Contents/Resources/bridge.mjs"
+for file in bridge.mjs core.mjs second-brain-personal.mjs second-brain.mjs public/second-brain.js public/second-brain.css; do
+    /usr/bin/cmp "$src/$file" "$app/Contents/Resources/$file"
+done
 /bin/bash "$src/mac/check-runtime.sh" "$app/Contents/Resources/runtime"
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" == be.oscaria.desktop.preview.build4 ]] || fail 'Identifiant inattendu.'
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" == 4 ]] || fail 'Numéro de build inattendu.'
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")" == be.oscaria.desktop.preview.v2b10 ]] || fail 'Identifiant inattendu.'
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")" == 10 ]] || fail 'Numéro de build inattendu.'
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" == 2.0.0 ]] || fail 'Version macOS inattendue.'
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :OscarReleaseVersion' "$app/Contents/Info.plist")" == 2.0.0-beta.10 ]] || fail 'Version Oscar inattendue.'
 echo '5/5 · Démarrage réel du pont puis tests des interfaces simulées.'
 mkdir "$stage/home"
 (
@@ -107,9 +111,9 @@ mkdir "$stage/home"
     /usr/bin/env -i HOME="$stage/home" TMPDIR="$stage/home" PATH=/usr/bin:/bin "$bin" "$src/qa/$test.mjs" "$app" preview
   done
 )
-result=$(/usr/bin/mktemp -d "${src%/*}/Oscar-IA-Prive.XXXXXXXX")
+result=$(/usr/bin/mktemp -d "${src%/*}/Oscar-IA-Prive-v2b10.XXXXXXXX")
 /bin/mv "$archive" "$result/"
-(cd "$result" && /usr/bin/shasum -a 256 Oscar-IA-Prive-macOS-arm64.zip > SHA256SUMS.txt)
+(cd "$result" && /usr/bin/shasum -a 256 Oscar-IA-Prive-v2b10-macOS-arm64.zip > SHA256SUMS.txt)
 printf 'Aperçu privé créé et testé à côté des sources dans %s\n' "${result##*/}"
 echo 'Signature locale ad hoc. Aucune notarisation ni validation de Gatekeeper. Aucune publication.'
 ) 2>&1 | redact_paths

@@ -9,6 +9,16 @@ import {checkBridge} from '../qa/embedded-start.mjs'
 
 const src=dirname(dirname(fileURLToPath(import.meta.url)))
 const mac={skip:process.platform!=='darwin',timeout:30000}
+test('Mac diagnostic preview · local-only build excludes Node setup and guards its launch',()=>{
+  const build=readFileSync(join(src,'mac','build.sh'),'utf8')
+  const swift=readFileSync(join(src,'mac','Main.swift'),'utf8')
+  assert.match(build,/elif .*OSCAR_LOCAL_ONLY.*!= 1 .*then\s+cp "\$src\/mac\/runtime-setup\.sh"/)
+  assert.match(build,/if .*OSCAR_LOCAL_ONLY.*== 1 .*then\s+.*Add :OscarLocalOnly bool true/)
+  const launch=swift.slice(swift.indexOf('if lightPreview {'),swift.indexOf('private func setupRuntime'))
+  assert.match(launch,/nodePath\(\["\/opt\/homebrew\/bin", "\/usr\/local\/bin"\]\)[\s\S]*else if .*"OscarLocalOnly".*== true \{\s+return fail\(local\([\s\S]*\} else \{\s+setupRuntime\(script\)/)
+  assert.equal(launch.match(/setupRuntime\(script\)/g)?.length,1)
+})
+
 test('Mac startup control only · development Node by absolute path · real init in two blank profiles',mac,async()=>{
   for (const dir of ['/usr/bin','/bin']) assert.ok(!existsSync(join(dir,'node')))
   for(const preview of [true,false]) await checkBridge(process.execPath,src,preview)

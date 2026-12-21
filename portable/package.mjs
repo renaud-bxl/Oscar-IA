@@ -7,6 +7,8 @@ import {createHash} from 'node:crypto'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.dirname(here)
+const {version} = JSON.parse(read(path.join(root,'package.json')).toString())
+if (!/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(version)) throw Error('Invalid portable version')
 const output = path.resolve(process.argv[2] || 'outputs')
 const releases = [
   {platform:'Windows', folder:'windows', extra:['Install.cmd','Install.ps1','Start.cmd','README.txt']},
@@ -33,8 +35,12 @@ for (const match of index.matchAll(/(?:src|href)="([^"]+)"/g)) {
   assets.add(match[1])
 }
 const app = [...modules, ...Array.from(assets, name => 'public/' + name)]
-for (const name of ['bridge','core','engine','providers','store','workflow']) {
+for (const name of ['bridge','core','engine','providers','store','workflow',
+  'second-brain','second-brain-personal','second-brain-example','second-brain-export']) {
   if (!modules.has(name + '.mjs')) throw Error('Missing module: ' + name)
+}
+for (const name of ['second-brain.js','second-brain.css','brain-oauth.js']) {
+  if (!assets.has(name)) throw Error('Missing UI file: ' + name)
 }
 const env = {...process.env, COPYFILE_DISABLE:'1'}
 delete env.ZIPOPT
@@ -59,7 +65,13 @@ try {
       if (tracked) inventory[target] = createHash('sha256').update(data).digest('hex')
     }
     for (const file of app) add('app/' + file, read(path.join(root,file)))
-    for (const file of extra) add(file,read(path.join(here,folder,file)), !/^install\./i.test(file))
+    add('app/portable-profile.mjs',read(path.join(here,'profile.mjs')))
+    add('app/package.json',JSON.stringify({name:'oscar-ia-portable',version,private:true,type:'module'})+'\n')
+    for (const file of extra) {
+      const data = read(path.join(here,folder,file))
+      const payload = file === 'README.txt' ? Buffer.from(data.toString('utf8').replaceAll('{version}',version)) : data
+      add(file,payload,!/^install\./i.test(file))
+    }
     if (folder === 'windows') add('icon.ico', read(path.join(root, 'desktop','icon.ico')))
     add('ICONS-LICENSE.txt',read(path.join(root,'ICONS-LICENSE.txt')))
     add('copy.mjs',read(path.join(here,'copy.mjs')),false)

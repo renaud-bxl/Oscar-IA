@@ -117,6 +117,8 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
   }
   function explain(code){
     switch(code){
+      case 'mismatch':return L('Les valeurs reçues et décodées divergent. Accès bloqué.',
+        'Received and decoded values differ. Access blocked.','Ontvangen en gedecodeerde waarden verschillen. Toegang geblokkeerd.')
       case 'unauthorized':return L('HTTP 401 · Clé non acceptée. Vérifie que tu utilises une clé Oscar valide. Droits non vérifiés.',
         'HTTP 401 · Key not accepted. Check that you have a valid Oscar key. Permissions unverified.',
         'HTTP 401 · Sleutel niet aanvaard. Controleer je Oscar-sleutel. Rechten niet geverifieerd.')
@@ -212,15 +214,44 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
   function readyKey(){
     return !!(panel?.keyForm && keyMode() && $('#sbKeyConsent')?.checked===true && $('#sbCredential')?.value.trim())
   }
-  const probeTitle=()=>L('Tester une clé en lecture seule','Test a read-only key','Een alleen-lezen-sleutel testen')
+  const probeTitle=diagnose=>diagnose?L('Diagnostic sans connexion','Check without signing in','Diagnose zonder aanmelding'):
+    L('Tester une clé en lecture seule','Test a read-only key','Een alleen-lezen-sleutel testen')
+  function diagnosticReport(r){
+    // Whitelist the two flags, HTTP status and locally measured time only.
+    // No rendering of response text, error details, account info or credentials.
+    if(!Number.isSafeInteger(r?.checkedAt)||r.checkedAt<0||r.checkedAt>8640000000000000)return explain('protocol')
+    const http=Number.isInteger(r.httpStatus)&&r.httpStatus>=100&&r.httpStatus<=599?' · HTTP '+r.httpStatus:''
+    const stamp='<small translate="no">POST · connect'+http+'<br>'+new Date(r.checkedAt).toISOString()+'</small>'
+    const failed=code=>stamp+'<p class="sbWarn" role="alert">'+explain(code)+'</p>'
+    if(r.issue&&r.issue!=='mismatch')return failed(r.issue)
+    const wire=r.wire,decoded=r.decoded
+    if(r.httpStatus!==200||![wire?.can_read,wire?.can_write,decoded?.read,decoded?.write].every(v=>typeof v==='boolean'))
+      return failed('protocol')
+    const match=!r.issue&&wire.can_read===decoded.read&&wire.can_write===decoded.write
+    const neither=!wire.can_read&&!wire.can_write
+    const summary=!match?explain('mismatch'):neither?
+      L('Les deux valeurs correspondent. Le serveur a renvoyé deux refus. Fais vérifier les droits de cette clé à l’heure UTC indiquée.',
+        'Both values match. The server returned two denials. Have the key permissions checked at the UTC time shown.',
+        'Beide waarden komen overeen. De server weigert beide rechten. Laat de rechten op het vermelde UTC-tijdstip controleren.'):
+      L('Les deux valeurs correspondent. Ce contrôle n’active aucun accès.',
+        'Both values match. No access is enabled by this check.','Beide waarden komen overeen. Deze controle activeert geen toegang.')
+    return stamp+'<div class="sbTrace"><strong>'+L('Réponse du serveur','Server response','Serverantwoord')+
+      '</strong><code>can_read = '+wire.can_read+' · can_write = '+wire.can_write+'</code><strong>'+
+      L('Décodage Oscar','Oscar decoding','Decodering door Oscar')+'</strong><code>read = '+decoded.read+' · write = '+decoded.write+
+      '</code></div><p role="status" class="'+(match&&!neither?'sbOffline':'sbWarn')+'">'+summary+'</p>'
+  }
   const probeReady=()=>panel?.probe&&$('#sbProbeConsent')?.checked===true&&/^os_[0-9a-fA-F]{48}$/.test($('#sbProbeKey')?.value||'')
-  function openProbe(x){
+  function openProbe(x,diagnose=false){
     x.keyForm=false
-    x.probe=true
-    show(probeTitle(),'<p>'+L('Ce test facultatif demande uniquement les droits déclarés. Aucune session ouverte, aucun souvenir lu ou ajouté.',
+    x.probe=diagnose?'diagnose':'readOnly'
+    const intro=diagnose?L('Avec ta clé Oscar habituelle, compare les droits renvoyés par Second Brain et ceux lus par Oscar. Une seule requête connect. Aucun souvenir consulté ou ajouté. La clé ne sera pas enregistrée.',
+      'Use your usual Oscar key to compare the server flags with Oscar’s decoding. One connect request. No memories read or added. The key is not saved.',
+      'Vergelijk met je gewone Oscar-sleutel de serverrechten met de decodering door Oscar. Eén connect-verzoek. Geen herinneringen gelezen of toegevoegd. De sleutel wordt niet bewaard.'):
+      L('Ce test facultatif demande uniquement les droits déclarés. Aucune session ouverte, aucun souvenir lu ou ajouté.',
       'This optional test checks reported permissions only. No session is opened. No memories are read or added.',
-      'Deze optionele test controleert enkel de gemelde rechten. Geen sessie, geen herinneringen gelezen of toegevoegd.')+'</p>'+
-      '<label>'+L('Clé Oscar de lecture seule','Read-only Oscar key','Oscar-sleutel met alleen leesrecht')+
+      'Deze optionele test controleert enkel de gemelde rechten. Geen sessie, geen herinneringen gelezen of toegevoegd.')
+    show(probeTitle(diagnose),'<p>'+intro+'</p>'+
+      '<label>'+(diagnose?L('Clé Oscar','Oscar key','Oscar-sleutel'):L('Clé Oscar de lecture seule','Read-only Oscar key','Oscar-sleutel met alleen leesrecht'))+
       '<input type="password" id="sbProbeKey" placeholder="os_…" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off"></label>'+
       '<small>'+L('Format attendu · os_ et 48 caractères hexadécimaux.','Expected format · os_ and 48 hexadecimal digits.','Verwacht formaat · os_ en 48 hexadecimale tekens.')+'</small>'+
       '<label class="row sbCheck"><input id="sbProbeConsent" type="checkbox" autocomplete="off">'+
@@ -230,22 +261,27 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
   }
   async function runProbe(x){
     if(!probeReady())return
+    const diagnose=x.probe==='diagnose'
     x.busy=true
     x.probe=false
     let report=L('Droits non vérifiés.','Permissions unverified.','Rechten niet geverifieerd.')
     try{
-      const pending=rpc('sbCheckReadOnly',{confirmed:true,credential:$('#sbProbeKey').value})
-      show(probeTitle(),'<p role="status">'+L('Contrôle en cours…','Checking…','Controleren…')+'</p>')
+      const pending=rpc(diagnose?'sbDiagnose':'sbCheckReadOnly',{confirmed:true,credential:$('#sbProbeKey').value})
+      show(probeTitle(diagnose),'<p role="status">'+L('Contrôle en cours…','Checking…','Controleren…')+'</p>')
       const r=await pending
       if(r?.sbFailure)report=explain(r.sbFailure)
+      else if(diagnose)report=diagnosticReport(r)
       else if(typeof r?.read==='boolean'&&typeof r.write==='boolean'&&r.accepted===(r.read&&!r.write)){
         report=r.accepted?L('Lecture autorisée, écriture refusée selon le service.','Service reports read access only.','De dienst meldt enkel leesrechten.'):
+          r.write&&!r.read?L('Lecture refusée, écriture autorisée. Ce test exige une clé de lecture seule.',
+            'Read denied, write allowed. A read-only key is required for this test.',
+            'Lezen geweigerd, schrijven toegestaan. Deze test vereist een alleen-lezen-sleutel.'):
           r.write?L('Contrôle refusé. La clé autorise aussi l’écriture. Utilise une clé limitée à la lecture.',
             'Check refused. This key allows writing. Use a read-only key.','Test geweigerd. De sleutel laat schrijven toe. Gebruik een alleen-lezen-sleutel.'):
           L('Contrôle refusé. Lecture non autorisée.','Check refused. No read access.','Test geweigerd. Geen leesrechten.')
       }
     }catch{}finally{x.busy=false}
-    if(current(x))show(probeTitle(),'<p role="status">'+report+'</p><small>'+
+    if(current(x))show(probeTitle(diagnose),(diagnose?report:'<p role="status">'+report+'</p>')+'<small>'+
       L('Aucune session ouverte. Aucun souvenir demandé ni ajouté.','No session opened. No memories requested or added.',
         'Geen sessie geopend. Geen herinneringen opgevraagd of toegevoegd.')+'</small>',btn('sbKey',L('Retour','Back','Terug'),'','quiet')+cancel())
   }
@@ -274,7 +310,8 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
         'Gebruik alleen je eigen Oscar-sleutel. Verificatie leest geen herinneringen. De sleutel blijft maximaal 30 minuten in het geheugen.')+'</small>'+
       '<small class="sbTransport">'+L('Connexion HTTPS par clé Oscar. MCP et OAuth sont désactivés.',
         'HTTPS via Oscar key. MCP and OAuth are disabled.','HTTPS met Oscar-sleutel. MCP en OAuth staan uit.')+'</small>'+
-      (x.options?'':btn('sbProbe',probeTitle(),'','quiet')),
+      (x.options?'':'<div class="row wrap sbChecks">'+btn('sbDiagnostic',probeTitle(true),'activity','')+
+        btn('sbProbe',probeTitle(false),'','quiet')+'</div>'),
       advanced()+btn('sbConnect',L('Essayer hors ligne','Try offline','Offline proberen'),'','quiet','demo')+
       btn('sbCheckKey',L('Vérifier et connecter','Verify and connect','Controleren en verbinden'),'lock','primary','','disabled'))
   }
@@ -321,6 +358,9 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
       directions(x)+'<small>'+L('Prépare un aperçu local. Tu choisiras ensuite chaque élément à envoyer. Aucun transfert automatique.',
         'Prepare a local preview, then select each item to send. No automatic transfer.',
         'Bekijk eerst een lokaal voorbeeld en kies daarna elk te verzenden onderdeel. Geen automatische overdracht.')+'</small>'+
+      '<small>'+L('Les notes sont privées par défaut. « Notes partagées » contient uniquement les notes déjà partagées avec les IA du projet.',
+        'Notes are private by default. Shared notes only include notes already shared with the project’s AI team.',
+        'Notities zijn standaard privé. Gedeelde notities bevatten alleen notities die al met het AI-team van dit project zijn gedeeld.')+'</small>'+
       groups+exclusions(),back()+preview('sbPrepareBatch'))
     show(L('Que souhaitez-vous transmettre ?','What do you want to send?','Wat wilt u verzenden?'),
       directions(x)+'<b>'+L('Clé fictive acceptée · Oscar · aucun transfert','Test key accepted · Oscar · no transfer','Testsleutel aanvaard · Oscar · niets verzonden')+'</b>'+
@@ -415,6 +455,9 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
         '<small>'+L('Seuls les mots-clés validés seront envoyés à Second Brain.','Only confirmed keywords will be sent to Second Brain.','Alleen bevestigde trefwoorden worden naar Second Brain gestuurd.')+'</small>')+
       (manual?'<small>'+L('Lecture seule. 10 résultats maximum. Aucun ajout au plan ou partage avec les IA.',
         'Read only. Up to 10 results. No plan updates or AI sharing.','Alleen lezen. Maximaal 10 resultaten. Niets aan het plan toegevoegd of met AI gedeeld.')+'</small>':'')+
+      (manual?'<small>'+L('Second Brain choisit les résultats. Certains peuvent ne pas contenir les mots saisis.',
+        'Second Brain selects the results. Some may lack the words you entered.',
+        'Second Brain kiest de resultaten. Sommige bevatten de zoekwoorden mogelijk niet.')+'</small>':'')+
       (results&&manual?results:results?'<small>'+L('Choisis de 1 à 3 souvenirs. Les extraits et les notes partagées sont limités à 4 000 caractères au total.','Choose 1 to 3 memories. Excerpts and shared notes are limited to 4,000 characters in total.','Kies 1 tot 3 herinneringen. Fragmenten en gedeelde notities mogen samen 4.000 tekens bevatten.')+'</small><div class="sbChoices">'+results+'</div>':
         x.hits?'<p role="status">'+L('Aucun résultat. Essaie un autre mot.','No results. Try another word.','Geen resultaten. Probeer een ander woord.')+'</p>':''),
       back()+(results&&!manual?preview('sbPrepareLookup'):''))
@@ -508,6 +551,7 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
     }
     if(a==='sbCancel')return leave(x)
     if(a==='sbKey')return x.status?.mode==='off'?keyScreen(x):undefined
+    if(a==='sbDiagnostic'&&x.keyForm&&!x.options&&personal(x)&&x.status.mode==='off')return openProbe(x,true)
     if(a==='sbProbe'&&x.keyForm&&!x.options&&personal(x)&&x.status.mode==='off')return openProbe(x)
     if(a==='sbRunProbe'&&x.probe&&personal(x)&&x.status.mode==='off')return runProbe(x)
     if(a==='sbBatch')return categories(x)
@@ -655,6 +699,22 @@ const {sbCard,sbMission,sbAct,sbClosed,sbLanding}=(()=>{
       if(current(x))done(x,writing)
     }catch(err){
       if(!current(x))return
+      if(a==='sbPrepareBatch'&&liveWrite(x)&&!err?.sbFailure){
+        // Preview is entirely local. Never echo a bridge error or infer a permission refusal.
+        discard(x)
+        const groups=all('[name=sbGroup]:checked').map(i=>i.value)
+        const noShared=groups.length===1&&groups[0]==='notes'&&p?.id===x.id&&
+          Array.isArray(p.notes)&&!p.notes.some(note=>note?.shared===true)
+        const reason=noShared?L('Aucune note partagée dans ce projet. Les notes privées restent exclues.',
+          'There are no shared notes in this project. Private notes stay excluded.',
+          'Dit project bevat geen gedeelde notities. Privénotities blijven uitgesloten.'):
+          L('Aperçu local indisponible. Vérifie que les catégories contiennent des éléments admissibles et que le projet est à jour.',
+            'Local preview unavailable. Check that the selected categories have eligible items and the project is up to date.',
+            'Lokaal voorbeeld niet beschikbaar. Controleer of er geschikte items zijn en het project actueel is.')
+        return show('Second Brain','<p role="alert">'+reason+'</p><small>'+L(
+          'Rien n’a été envoyé à Second Brain.','Nothing was sent to Second Brain.','Niets naar Second Brain verzonden.')+'</small>',
+          back()+btn('sbBatch',L('Revoir la sélection','Review selection','Selectie nakijken'),'','primary'))
+      }
       if(a==='sbCheckKey'||personal(x)&&!demo(x)){
         clearKey()
         x.keyForm=false

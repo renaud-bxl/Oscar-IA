@@ -19,6 +19,7 @@ import WebKit
         config.websiteDataStore = .nonPersistent()
         let fixtures = """
         window.errors = []
+        window.fetch=()=>Promise.reject(Error('Offline'))
         window.addEventListener('error', () => window.errors.push('script'))
         window.oscarNative = async (action, data={}) => {
           switch(action) {
@@ -30,6 +31,9 @@ import WebKit
           case 'sbStatus':return {mode:'off',personal:true,homeOnly:true}
           case 'sbConnect':if(data.mode==='both'&&data.confirmed===true&&data.credential==='os_'+'0'.repeat(48))
             return {mode:'both',personal:true,homeOnly:true,read:true,write:true,rights:{read:true,write:true}}
+            throw Error('Fixture only')
+          case 'sbDiagnose':if(data.confirmed===true&&data.credential==='os_'+'0'.repeat(48))
+            return {httpStatus:200,checkedAt:1800000000000,wire:{can_read:false,can_write:false},decoded:{read:false,write:false}}
             throw Error('Fixture only')
           case 'sbCheckReadOnly':if(data.confirmed===true&&data.credential==='os_'+'0'.repeat(48))
             return {accepted:true,read:true,write:false}
@@ -68,6 +72,19 @@ import WebKit
           input.dispatchEvent(new Event('input',{bubbles:true}))
         }
         ensure(document.querySelectorAll('input[type=checkbox][name=sbAccess]').length===2,'two independent access options')
+        layout()
+        await tap('[data-do=sbDiagnostic]')
+        ensure(!el('#sbCredential')&&el('#sbProbeKey').type==='password','diagnostic key gate')
+        dummy('#sbProbeKey')
+        ensure(el('[data-do=sbRunProbe]').disabled,'diagnostic consent')
+        await tap('#sbProbeConsent')
+        await tap('[data-do=sbRunProbe]')
+        ensure(el('.sbTrace').textContent.includes('can_read = false · can_write = false'),'wire flags')
+        ensure(el('.sbTrace').textContent.includes('read = false · write = false'),'decoded flags')
+        ensure(!el('#sbProbeKey')&&!el('[data-do=sbBatch]')&&!el('[data-do=sbRead]'),'no credentials or session controls')
+        layout()
+        await tap('[data-do=sbKey]')
+        ensure(el('#sbCredential').value===''&&!el('#sbKeyConsent').checked,'no saved key')
         dummy('#sbCredential')
         await tap('[name=sbAccess][value=read]')
         await tap('#sbKeyConsent')

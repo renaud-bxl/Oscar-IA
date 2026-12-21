@@ -15,6 +15,7 @@ export async function checkBridge(binary, resources, preview) {
   assert.equal(resolve(resources), resources)
   const home=mkdtempSync(join(tmpdir(),'oscar-blank-home-'))
   const env={HOME:home, TMPDIR:home, PATH:'/usr/bin:/bin', OSCAR_MAC_DESKTOP:'1', OSCAR_PREVIEW:preview?'1':'0'}
+  if(preview)env.OSCAR_HOME=join(home,'.oscar-ia-preview-v2b10')
   const child=spawn(binary,[join(resources,'bridge.mjs')],{
     env, cwd:resources, stdio:['pipe','pipe','ignore']
   })
@@ -32,7 +33,8 @@ export async function checkBridge(binary, resources, preview) {
     assert.equal(result.id,'startup')
     assert.ok(!result.error)
     assert.deepEqual(result.value.projects,[])
-    assert.equal(result.value.base,join(home,preview?'Oscar IA Aperçu 4':'Oscar IA'))
+    assert.deepEqual(result.value.settings,preview?{done:true,lang:'fr'}:{})
+    assert.equal(result.value.base,join(home,preview?'Oscar IA Aperçu V2 bêta 10':'Oscar IA'))
     child.stdin.end()
     assert.deepEqual(await closed,[0,null])
   } finally {

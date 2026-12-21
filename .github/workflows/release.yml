@@ -10,6 +10,7 @@ on:
       - 'desktop/**'
       - 'mac/**'
       - 'test/**'
+      - 'qa/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
     inputs:
@@ -46,6 +47,8 @@ jobs:
       - name: Stage and test
         run: |
           set -euo pipefail
+          test "$(node -p "require('./package.json').version")" = 2.0.0-beta.10
+          test "$(node -p "require('./desktop/package.json').version")" = 2.0.0-beta.10
           node desktop/stage.cjs
           node --test test/*.test.mjs desktop/*.test.cjs
 
@@ -122,6 +125,9 @@ jobs:
             app="$folder/Oscar-IA.app"
             test -s "$folder/LIRE-MOI - README - LEESMIJ.txt"
             test -x "$app/Contents/MacOS/OscarIA"
+            test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = be.oscaria.desktop
+            test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = 10
+            test "$(plutil -extract OscarReleaseVersion raw "$app/Contents/Info.plist")" = 2.0.0-beta.10
             codesign --verify --strict --deep "$app"
             codesign --display --verbose=2 "$app"
             cmp "$RUNNER_TEMP/Oscar-IA.app/Contents/MacOS/OscarIA" "$app/Contents/MacOS/OscarIA"
@@ -205,7 +211,9 @@ jobs:
             assert.equal(process.version,'v24.24.0')
           }
           if (!mac) assert.ok(fs.statSync(path.join(runtime,'resources/app.asar')).size > 0)
-          for (const file of ['public/index.html','public/app.js','bridge.mjs','core.mjs','workflow.mjs']) {
+          for (const file of ['public/index.html','public/app.js','bridge.mjs','core.mjs','workflow.mjs',
+            'second-brain.mjs','second-brain-personal.mjs','second-brain-export.mjs',
+            'public/second-brain.js','public/second-brain.css']) {
             assert.deepEqual(fs.readFileSync(path.join(bundle,file)),fs.readFileSync(file))
           }
           const home = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'oscar-smoke-'))
@@ -274,27 +282,50 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          tag="v0.1.0-beta.$GITHUB_RUN_NUMBER"
+          tag="v2.0.0-beta.10"
           cat > notes.md <<'NOTES'
           ## Français
 
-          **Bêta de test.** Sauvegarde tes projets avant utilisation. Les applications Windows et macOS ne disposent pas de signature d’un éditeur vérifié. macOS peut bloquer cette version non notariée.
+          **Oscar IA — V2 bêta 10** améliore le diagnostic de connexion à Second Brain. Dans **Intelligence → Second Brain**, choisis la lecture, l’ajout ou les deux. Seuls les accès demandés et accordés sont activés. Oscar IA est gratuit. Second Brain est un service payant facultatif. La mémoire des projets reste locale.
 
-          Dans Intelligence, clique sur Second Brain sous Catalogue IA. Oscar IA est gratuit. Second Brain est un service payant facultatif. Choisis la lecture, l’ajout ou les deux selon les droits de ta clé. Confirme chaque opération. La mémoire des projets reste locale. Contrôle les droits affichés avant toute recherche ou tout ajout. Les essais automatisés utilisent un service fictif.
+          **Limites connues de Second Brain**
+          La connexion avec les deux droits a réussi sur l’Aperçu 5. Une recherche réelle a renvoyé des résultats sans correspondance apparente. Oscar présente les résultats du service sans filtrage littéral supplémentaire. La préparation d’un ajout s’est interrompue avant la confirmation finale. Aucun envoi réel réussi n’est établi. La bêta distingue désormais une sélection locale vide d’un refus de droits. Une note privée est exclue des notes partagées. N’élargis pas ses permissions pour contourner ce message. Les tests automatisés emploient des données fictives.
 
-          Sur Mac Apple Silicon, choisis le DMG ou le ZIP. Pour le ZIP, décompresse le fichier et glisse Oscar-IA.app dans Applications. Les deux formats contiennent la même application. GitHub héberge les fichiers sans leur conférer de signature Apple.
+          **Installation**
+          Sauvegarde tes projets. Sur Mac Apple Silicon, choisis le DMG ou le ZIP contenant la même application. Décompresse le ZIP avant de déplacer l’application. Sur Windows x64, utilise l’EXE. Sur Linux x64, rends l’AppImage exécutable. Le moteur est inclus. Vérifie les empreintes avec SHA256SUMS.txt. Cette bêta ne dispose pas de signature d’éditeur vérifié sur macOS ou Windows. Elle n’est pas notariée par Apple. Respecte les refus de sécurité.
 
-          Choisis le fichier pour Windows x64, macOS Apple Silicon ou Linux x64. Le moteur Node.js est inclus. Pour Linux, rends le fichier AppImage exécutable. Vérifie le téléchargement avec SHA256SUMS.txt. La démonstration fonctionne hors ligne. Les fournisseurs distants peuvent facturer les requêtes.
+          [Guide d’installation](https://renaud-bxl.github.io/Oscar-IA/install.html) · [Second Brain](https://github.com/renaud-bxl/Oscar-IA/blob/v2.0.0-beta.10/SECOND-BRAIN.md)
 
           ## English
 
-          **Test beta.** Back up your projects before use. Windows and macOS builds have no verified publisher signature. macOS may block this unnotarized version.
+          **Oscar IA — V2 beta 10** improves Second Brain connection diagnostics. Open **Intelligence → Second Brain** and choose read access, write access or both. Oscar enables only requested and granted permissions. Oscar IA is free. Second Brain is an optional paid service. Project memory stays local.
 
-          In Intelligence, open Second Brain below the model catalog. Oscar IA is free. Second Brain is a paid, optional service. Select read access, write access or both, subject to the permissions granted by your key. Confirm each operation. Project memory stays local. Review the reported permissions before searching or adding a memory. Automated checks use simulated services.
+          **Known Second Brain issues**
+          A live connection with both permissions succeeded in Preview 5. A live search returned results with no obvious match. Oscar displays the service’s results without an extra literal filter. An export attempt stopped at local selection review before final approval. No successful live write has been verified. This beta distinguishes an empty local selection from a permission denial. Private notes are excluded from shared notes. Keep the intended privacy settings. Automated tests use synthetic data.
 
-          On Apple Silicon Macs, choose the DMG or ZIP. Extract the ZIP and drag Oscar-IA.app to Applications. Both formats contain the same app. Hosting files on GitHub does not provide an Apple signature.
+          **Installation**
+          Back up projects first. The Apple Silicon DMG and ZIP contain the same app. Extract the ZIP before moving the app. Use the EXE for Windows x64 or mark the Linux x64 AppImage as executable. The runtime is bundled. Check downloads against SHA256SUMS.txt. The Windows and macOS apps lack a verified publisher signature. This beta has no Apple notarization. Respect OS security blocks.
 
-          Choose the Windows x64, Apple Silicon macOS or Linux x64 file. The Node.js runtime is included. On Linux, mark the AppImage as executable. Verify downloads against SHA256SUMS.txt. The demo runs offline. Remote providers may bill requests.
+          [Installation guide](https://renaud-bxl.github.io/Oscar-IA/install.html)
           NOTES
           gh release create "$tag" release/Oscar-IA-* release/SHA256SUMS.txt \
-            --target "$GITHUB_SHA" --latest --title "Oscar IA · $tag · BETA" --notes-file notes.md
+            --target "$GITHUB_SHA" --latest --title "Oscar IA — V2 bêta 10" --notes-file notes.md
+
+          # Compare the public release metadata and upload digests to the verified files.
+          gh api "repos/$GH_REPO/releases/tags/$tag" > "$RUNNER_TEMP/release.json"
+          python3 - "$RUNNER_TEMP/release.json" "$tag" <<'PYTHON'
+          import hashlib, json, os, pathlib, sys
+          release = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          assert release['tag_name'] == sys.argv[2] and not release['draft'] and release['published_at']
+          assert release['target_commitish'] == os.environ['GITHUB_SHA']
+          files = {p.name:p for p in pathlib.Path('release').iterdir()}
+          assert len(files) == len(release['assets']) == 5
+          for asset in release['assets']:
+              p = files.pop(asset['name'])
+              assert asset['state'] == 'uploaded' and asset['size'] == p.stat().st_size
+              with p.open('rb') as stream:
+                  digest = 'sha256:' + hashlib.file_digest(stream, 'sha256').hexdigest()
+              assert asset['digest'] == digest
+              print(p.name, asset['size'], digest)
+          print(release['html_url'])
+          PYTHON

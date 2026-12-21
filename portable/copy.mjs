@@ -12,7 +12,7 @@ if (!path.isAbsolute(dest)) stop('Dossier invalide. Invalid destination.')
 if (Number(process.versions.node.split('.')[0]) < 22) stop('Node.js 22+ · https://nodejs.org/')
 const files = []
 for (const [name, hash] of Object.entries(inventory)) {
-  if (!/^(?:app\/(?:[A-Za-z0-9_-]+\.mjs|public\/[A-Za-z0-9_-]+\.(?:html|css|js|svg))|icon\.ico|Start\.(?:cmd|sh)|ICONS-LICENSE\.txt|README\.txt)$/.test(name)) {
+  if (!/^(?:app\/(?:[A-Za-z0-9_-]+\.mjs|package\.json|public\/[A-Za-z0-9_-]+\.(?:html|css|js|svg))|icon\.ico|Start\.(?:cmd|sh)|ICONS-LICENSE\.txt|README\.txt)$/.test(name)) {
     stop('Chemin inattendu. Unexpected file path.')
   }
   const file = path.join(root, name)
@@ -21,7 +21,10 @@ for (const [name, hash] of Object.entries(inventory)) {
   if (createHash('sha256').update(data).digest('hex') !== hash) stop('Archive incomplète ou modifiée. Incomplete or modified archive.')
   files.push({name, data})
 }
-if (!inventory['app/bridge.mjs'] || !inventory['app/public/index.html']) stop('Archive incomplète. Incomplete archive.')
+for (const name of ['bridge.mjs','public/index.html','package.json','portable-profile.mjs',
+  'second-brain-personal.mjs','public/second-brain.js','public/second-brain.css']) {
+  if (!inventory['app/'+name]) stop('Archive incomplète. Incomplete archive.')
+}
 // A pre-existing folder, file or link makes mkdir fail before writing anything.
 fs.mkdirSync(path.dirname(dest), {recursive:true})
 fs.mkdirSync(dest, {mode:0o700})

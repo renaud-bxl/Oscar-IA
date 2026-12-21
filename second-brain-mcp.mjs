@@ -169,7 +169,7 @@ export async function connectBrainMcp({endpoint,tools,protocolVersion}, {request
     }
     const signal = deadline()
     const hello = await post('initialize',{
-      protocolVersion:version,capabilities:{},clientInfo:{name:'oscar-ia',version:'0.1.0'}
+      protocolVersion:version,capabilities:{},clientInfo:{name:'oscar-ia',version:'2.0.0-beta.10'}
     },signal)
     check(hello.protocolVersion === version && record(hello.capabilities?.tools) &&
       Object.keys(hello.capabilities).every(key => ['tools','logging'].includes(key)) &&

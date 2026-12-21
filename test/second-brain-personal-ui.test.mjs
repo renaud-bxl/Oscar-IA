@@ -11,8 +11,8 @@ const script=readFileSync(new URL('../public/second-brain.js',import.meta.url),'
 const entries=['notes','private','decisions','creations'].map((group,i)=>({group,title:'Titre '+i,body:'<studio> '+i}))
 const account='Studio fictif'
 const receipt={sent:2,duplicates:1,remaining:0,stopped:false,uncertain:false,automatic:false}
-function screen(t,{lang='fr',personal=true,mode='off',rights={read:true,write:true},outcome=receipt,blocked=false,native=false,noProject=false,simulation=false,demoProject=false,host}={}){
-  const project={id:'fixture',demo:demoProject,name:'Studio',team:[],notes:[],brief:'Exemple'},initial=structuredClone(project)
+function screen(t,{lang='fr',personal=true,mode='off',rights={read:true,write:true},outcome=receipt,blocked=false,native=false,noProject=false,simulation=false,demoProject=false,notes=[],host}={}){
+  const project={id:'fixture',demo:demoProject,name:'Studio',team:[],notes,brief:'Exemple'},initial=structuredClone(project)
   const events={},calls=[],dialog={open:false}
   let html='',els={},checked=false
   const status=()=>({personal,mode,rights,read:mode==='read'||mode==='both',write:mode==='write'||mode==='both',homeOnly:noProject,account:mode==='off'?'':account})
@@ -452,6 +452,66 @@ test('Parcours complet · recherche puis ajout sans reconnexion ni accord implic
   assert.deepEqual(traffic,['connect','connect','search','connect','remember'])
 })
 
+for(const lang of ['fr','en','nl']){
+  test('Diagnostic '+lang+' · un seul accord, valeurs distinctes et retour sans clé',async t=>{
+    let done
+    const host=async(a,d)=>{
+      if(a==='sbStatus')return {mode:'off',personal:true}
+      if(a!=='sbDiagnose'||!d.confirmed||!d.credential)throw Error('interdit')
+      return new Promise(resolve=>{done=resolve})
+    }
+    const f=screen(t,{host,native:true,lang})
+    await f.act('sbLandingKey')
+    assert.match(f.view(),/data-do="sbDiagnostic"/)
+    const old=f.fill()
+    await f.act('sbDiagnostic')
+    assert.equal(old.value,'')
+    assert.doesNotMatch(f.view(),/sbCheckKey|sbConnect|name="sbAccess"/)
+    const key=f.get('#sbProbeKey')
+    f.checkbox('sbProbeConsent')
+    key.value='os_'+'0'.repeat(48)
+    f.events.input({target:key})
+    assert.equal(f.get('#sbProbeConsent').checked,false)
+    await f.act('sbRunProbe')
+    assert.equal(f.calls.length,1)
+    f.checkbox('sbProbeConsent')
+    const first=f.act('sbRunProbe')
+    assert.equal(key.value,'')
+    await f.act('sbRunProbe')
+    assert.deepEqual(f.calls.slice(1),[{action:'sbDiagnose',data:{confirmed:true}}])
+    done({checkedAt:1800000000000,httpStatus:200,wire:{can_read:false,can_write:false},
+      decoded:{read:false,write:false},extra:'FICTION_PRIVATE'})
+    await first
+    assert.match(f.view(),/connect · HTTP 200/)
+    assert.match(f.view(),/can_read = false · can_write = false/)
+    assert.match(f.view(),/<code>read = false · write = false/)
+    assert.match(f.view(),/deux refus|two denials|weigert beide/)
+    assert.doesNotMatch(f.view(),/sbBatch|sbRead|sbCredential|FICTION_PRIVATE|os_[0-9a-f]{48}/)
+    await f.act('sbKey')
+    assert.equal(f.get('#sbCredential').value,'')
+    assert.equal(f.get('#sbKeyConsent').checked,false)
+    assert.equal(f.calls.length,2)
+  })
+}
+test('Diagnostic · incohérence, refus et données inattendues ne donnent aucun accès',async t=>{
+  for(const [response,label] of [
+    [{httpStatus:403,issue:'forbidden'},/HTTP 403/],
+    [{httpStatus:200,issue:'protocol'},/HTTP 200.*non conforme/],
+    [{httpStatus:200,wire:{can_read:true,can_write:false},decoded:{read:false,write:false}},/divergent/],
+    [{httpStatus:200,wire:{can_read:'FICTION_PRIVATE',can_write:false},decoded:{read:true,write:false}},/non conforme/],
+    [{httpStatus:200,wire:{can_read:true,can_write:true},decoded:{read:true,write:true}},/n’active aucun accès/]
+  ]){
+    const host=async a=>a==='sbStatus'?{mode:'off',personal:true}:{...response,checkedAt:1800000000000}
+    const f=screen(t,{host,native:true})
+    await f.act('sbLandingKey')
+    await f.act('sbDiagnostic')
+    f.get('#sbProbeKey').value='os_'+'0'.repeat(48)
+    f.checkbox('sbProbeConsent')
+    await f.act('sbRunProbe')
+    assert.match(f.view(),label)
+    assert.doesNotMatch(f.view(),/FICTION_PRIVATE|sbBatch|sbRead|sbCredential/)
+  }
+})
 test('Contrôle ponctuel · consentement séparé, effacement et refus du double clic',async t=>{
   let finish
   const host=async(a,d)=>{
@@ -537,4 +597,23 @@ test('Panneau · preuve minimale et nouvelle saisie sans réutiliser un refus',a
   assert.match(f.view(),/sbBatch/)
   assert.match(f.view(),/sbRead/)
   assert.deepEqual(actions,['connect','connect'])
+})
+
+test('Aperçu local · une note privée seule ne produit ni faux refus de droits ni envoi',async t=>{
+  const f=screen(t,{notes:[{shared:false,title:'Privé',body:'Ne pas montrer'}],host:async action=>{
+    if(action==='sbStatus')return {personal:true,homeOnly:false,mode:'both',account,rights:{read:true,write:true},read:true,write:true}
+    if(action==='sbPrepareBatch')throw Error('Erreur locale masquée')
+    throw Error('Appel inattendu')
+  }})
+  await f.act('sbOpen')
+  await f.act('sbBatch')
+  assert.match(f.view(),/privées par défaut/)
+  f.pick('sbGroup',['notes'])
+  await f.act('sbPrepareBatch')
+  assert.match(f.view(),/Aucune note partagée/)
+  assert.match(f.view(),/Rien n’a été envoyé/)
+  assert.doesNotMatch(f.view(),/Déconnecte-toi|Ne pas montrer|Erreur locale masquée|sbCommitBatch/)
+  await f.act('sbBatch')
+  assert.match(f.view(),/sbPrepareBatch/)
+  assert.deepEqual(f.calls.map(c=>c.action),['sbStatus','sbPrepareBatch'])
 })

@@ -155,7 +155,7 @@ export async function inspectAppMcp(endpoint,auth,{signal}={}) {
     let accepted
     const post = poster(endpoint,auth.request.bind(auth),()=>accepted)
     const hello = await post('initialize',{
-      protocolVersion:version,capabilities:{},clientInfo:{name:'oscar-ia',version:'0.1.0'}
+      protocolVersion:version,capabilities:{},clientInfo:{name:'oscar-ia',version:'2.0.0-beta.10'}
     },deadline)
     accepted = hello.protocolVersion
     check([version,'2025-06-18','2025-03-26'].includes(accepted) && record(hello.capabilities?.tools) &&

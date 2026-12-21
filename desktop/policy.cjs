@@ -38,7 +38,7 @@ const actions = new Set([
   'sbExample','sbPrepareBatch','sbCommitBatch',
   'gsInspect','gsPreview','gsDiscard','gsCommit',
   'museOpen','museClose','musePreview','museDiscard','museCommit','musePoll','museDownload',
-  'sbStatus','sbConnect','sbCheckReadOnly','sbDisconnect','sbDiscard','sbPrepareSearch','sbSearch','sbPrepareLookup','sbPrepareRead',
+  'sbStatus','sbConnect','sbCheckReadOnly','sbDiagnose','sbDisconnect','sbDiscard','sbPrepareSearch','sbSearch','sbPrepareLookup','sbPrepareRead',
   'sbPrepareWrite','sbCommitWrite','sbSimulate',
   'installVibe','authorizeAgent',
   'init','planReply','vault','keyStatus','keyForget','keyStore','helpLink','settings','catalog','progress','download','cancelDownload','modelLink','advice','pilotPlan','reply','providers','hardware','folder','gguf','probe','key','register','start','stop',

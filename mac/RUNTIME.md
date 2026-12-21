@@ -6,7 +6,7 @@ Sur le Mac Apple Silicon, ouvrir Terminal dans le dossier `sources`. Le script a
 
 ### 1. Contrôler les signatures sans lancer Node
 
-Avec les sources de l’aperçu 4, le diagnostic est le mode par défaut. Toujours indiquer explicitement `--diagnostic` pour éviter toute confusion avec les anciens lanceurs, qui pouvaient lancer la compilation sans argument. Exécuter uniquement cette ligne dans Terminal depuis le dossier `sources`.
+Avec les sources de l’aperçu V2 bêta 10, le diagnostic est le mode par défaut. Toujours indiquer explicitement `--diagnostic` pour éviter toute confusion avec les anciens lanceurs, qui pouvaient lancer la compilation sans argument. Exécuter uniquement cette ligne dans Terminal depuis le dossier `sources`.
 
 ```bash
 ./Tester-Oscar.command --diagnostic
@@ -28,7 +28,7 @@ Un contrôle dans un environnement isolé peut différer de celui de la session 
 
 ### 2. Tester uniquement la version de Node
 
-Cette étape facultative exécute du code. Attendre la réussite du diagnostic et l’accord de l’utilisateur. Utiliser uniquement le lanceur de l’aperçu 4.
+Cette étape facultative exécute du code. Attendre la réussite du diagnostic et l’accord de l’utilisateur. Utiliser uniquement le lanceur de l’aperçu V2 bêta 10.
 
 ```bash
 ./Tester-Oscar.command --test-node
@@ -44,7 +44,7 @@ Si les contrôles sont concluants et les outils de développement Apple déjà d
 ./Tester-Oscar.command --build
 ```
 
-Seul `--build` autorise cette procédure. Les modes inconnus ou combinés sont refusés. La procédure répète tous les contrôles de l’étape 1 avant toute exécution de Node. Elle produit un aperçu distinct, `be.oscaria.desktop.preview.build4`, build 4, avec son moteur et sa licence. Elle vérifie cet identifiant et ce numéro de build sur la copie décompressée. Elle compare le moteur extrait du ZIP avec celui de l’archive de référence. Elle impose un dossier personnel temporaire et un PATH limité à `/usr/bin:/bin` pour les tests. Le processus doit employer l’exécutable embarqué et le pont doit répondre à `init` avec une liste de projets vide, puis se fermer correctement. Le second test utilise des services IA et un DOM simulés. L’ouverture de la fenêtre native, les connexions réelles et l’acceptation du paquet par Gatekeeper restent des contrôles séparés.
+Seul `--build` autorise cette procédure. Les modes inconnus ou combinés sont refusés. La procédure répète tous les contrôles de l’étape 1 avant toute exécution de Node. Elle produit un aperçu distinct, `be.oscaria.desktop.preview.v2b10`, build 10, avec son moteur et sa licence. Elle vérifie cet identifiant et ce numéro de build sur la copie décompressée. Elle compare le moteur extrait du ZIP avec celui de l’archive de référence. Elle impose un dossier personnel temporaire et un PATH limité à `/usr/bin:/bin` pour les tests. Le processus doit employer l’exécutable embarqué et le pont doit répondre à `init` avec une liste de projets vide, puis se fermer correctement. Le second test utilise des services IA et un DOM simulés. L’ouverture de la fenêtre native, les connexions réelles et l’acceptation du paquet par Gatekeeper restent des contrôles séparés.
 
 Seule une exécution complète produit un dossier Oscar-IA-Prive avec suffixe aléatoire à côté du répertoire des sources, un ZIP d’aperçu et son empreinte. Cette procédure ne publie rien. Un échec du contrôle de signature ou du démarrage ne produit aucun ZIP. Les tests qui utilisent le Node de développement sont uniquement des témoins.
 
@@ -77,7 +77,11 @@ Le script de construction vérifie version, architecture, dépendances, licence 
 
 ## Aperçu privé léger
 
-Seule la combinaison `OSCAR_PREVIEW=1 OSCAR_LIGHT_PREVIEW=1` produit cet aperçu. Il utilise un exécutable Node.js 22+ détecté dans `/opt/homebrew/bin` ou `/usr/local/bin`. Sinon, le lanceur tente automatiquement une installation privée depuis nodejs.org par HTTPS. L’archive est contrôlée par empreinte SHA-256 avant extraction. L’exécutable et la licence sont comparés à cette archive lors de la réutilisation. Si la vérification échoue, Oscar interrompt le lancement. Le dossier privé se situe sous `~/Library/Application Support/be.oscaria.desktop.preview.build4/node-v24.24.0-darwin-arm64`. Aucun droit administrateur ni modification du Node.js du système. Aucun autre client IA n’est récupéré.
+Pour le diagnostic sans récupération de Node, utiliser `OSCAR_PREVIEW=1 OSCAR_LIGHT_PREVIEW=1 OSCAR_LOCAL_ONLY=1` à la compilation. Le paquet porte alors l’indicateur `OscarLocalOnly` et exclut le script d’installation du moteur. Si Node.js 22+ manque dans les deux emplacements ci-dessous, le lancement s’arrête avec une explication. Cette option concerne le moteur au démarrage. Les connexions explicitement demandées dans l’interface restent possibles.
+
+L’aperçu V2 bêta 10 utilise ses propres préférences, son index et son catalogue local sous `~/.oscar-ia-preview-v2b10`. Les projets sont proposés par défaut dans `~/Oscar IA Aperçu V2 bêta 10`. Ne pas choisir un dossier de projet utilisé dans une autre version pour un essai isolé.
+
+Seule la combinaison `OSCAR_PREVIEW=1 OSCAR_LIGHT_PREVIEW=1` produit cet aperçu. Il utilise un exécutable Node.js 22+ détecté dans `/opt/homebrew/bin` ou `/usr/local/bin`. Avec `OSCAR_LOCAL_ONLY=1`, son absence arrête le lancement sans téléchargement. Sinon, le lanceur tente automatiquement une installation privée depuis nodejs.org par HTTPS. L’archive est contrôlée par empreinte SHA-256 avant extraction. L’exécutable et la licence sont comparés à cette archive lors de la réutilisation. Si la vérification échoue, Oscar interrompt le lancement. Le dossier privé se situe sous `~/Library/Application Support/be.oscaria.desktop.preview.v2b10/node-v24.24.0-darwin-arm64`. Aucun droit administrateur ni modification du Node.js du système. Aucun autre client IA n’est récupéré.
 
 `bash qa/runtime-mac.sh` teste le refus d’un moteur absent, la première installation, le cache hors connexion, les altérations et la structure ZIP avec un substitut temporaire qui répond uniquement à la demande de version. Ce test n’établit pas le fonctionnement du moteur de production. Le substitut est détruit après le test. La procédure de l’aperçu léger figure dans [RELEASE-DRAFT.md](../RELEASE-DRAFT.md).
 
@@ -98,6 +102,8 @@ La signature ad hoc vérifie l’intégrité locale. GitHub héberge les téléc
 
 ## English summary
 
-From the build 4 sources, `./Tester-Oscar.command --diagnostic` checks the local archive, signature, signing identity and Apple control without running Node. This is also the default for build 4. Use the explicit flag for older launchers. Only `--test-node` runs the isolated version check. Only `--build` compiles the private preview and exercises the extracted bridge. Each mode repeats the signature checks and stops on failure.
+For a light diagnostic preview that requires existing Node.js 22+, build with `OSCAR_PREVIEW=1 OSCAR_LIGHT_PREVIEW=1 OSCAR_LOCAL_ONLY=1`. No runtime installer is included. This option only affects runtime setup at startup.
+
+From the build 10 sources, `./Tester-Oscar.command --diagnostic` checks the local archive, signature, signing identity and Apple control without running Node. This is also the default for build 10. Use the explicit flag for older launchers. Only `--test-node` runs the isolated version check. Only `--build` compiles the private preview and exercises the extracted bridge. Each mode repeats the signature checks and stops on failure.
 
 The full Apple Silicon DMG and ZIP require the same verified embedded runtime and license. Use the build procedure above with the official Node.js archive. Only the private light preview checks two common locations for Node.js 22+ and can set up a private copy automatically. Setup tests use offline fixtures. The installation guide only offers an app ZIP confirmed on the latest public GitHub release. The current local signature is ad hoc. Apple Developer ID signing, notarization and clean-machine verification are separate release steps.

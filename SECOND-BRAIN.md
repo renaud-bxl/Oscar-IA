@@ -2,6 +2,12 @@
 
 **Bêta de bureau.** Le connecteur HTTP est implémenté d’après le contrat transmis par Base44 et testé avec un service fictif. Oscar IA est gratuit. [Second Brain](https://second-brain.yconlab.net) est un service payant facultatif. La compatibilité de bout en bout avec le service en production reste à confirmer.
 
+## V2 bêta 10 · Limites connues
+
+La vérification réelle dans l’Aperçu 5 a ouvert une session avec les deux droits. Une recherche a affiché des souvenirs sans correspondance apparente. Oscar transmet le terme et affiche jusqu’à dix résultats du service sans filtrage littéral supplémentaire. La logique de classement du serveur reste à confirmer.
+
+La vérification de sélection prépare un aperçu local. Une erreur à ce stade ne prouve aucun refus du serveur. En particulier, une note privée par défaut ne figure pas dans « Notes partagées ». Oscar signale maintenant ce cas sans demander une déconnexion. La cause exacte du blocage observé reste inconnue. Aucun ajout réel n’a été confirmé. Garde le niveau de confidentialité prévu et ne relance pas une opération incertaine.
+
 ## Premier essai par le propriétaire du compte
 
 1. [Installe la bêta](https://renaud-bxl.github.io/Oscar-IA/install.html) correspondant à ton système et respecte les contrôles de sécurité. Utilise un projet fictif dans un dossier vide pour commencer.
@@ -73,7 +79,7 @@ Seule la version de bureau expose la connexion personnelle. La destination est f
 
 Pour search et remember, les champs ok et assistant sont vérifiés dès qu’ils sont présents. Les réponses de production restent à confirmer. Le service annoncé admet 140 caractères pour le titre, 8 000 pour le contenu et jusqu’à 50 résultats. Cette version reste dans les limites plus basses décrites ci-dessus. Elle ne demande ni pagination, ni tags, ni suppression. L’accès MCP et OAuth reste désactivé.
 
-**À vérifier volontairement dans un second temps** — connexion sans lecture, refus d’un droit manquant, réponse de recherche, ajout d’un seul texte fictif, attribution dans le journal Oscar, isolation de deux comptes de test, détection des doublons et effet d’une révocation. N’effectuer chaque étape qu’avec l’accord de la personne concernée.
+**À vérifier volontairement dans un second temps** — refus d’un droit manquant, réponse de recherche, ajout d’un seul texte fictif, attribution dans le journal Oscar, isolation de deux comptes de test, détection des doublons et effet d’une révocation. N’effectuer chaque étape qu’avec l’accord de la personne concernée.
 
 ## État de MCP et OAuth
 

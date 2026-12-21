@@ -22,7 +22,7 @@ try {
     $temp = Join-Path $programs ('Oscar-' + [Guid]::NewGuid().ToString('N') + '.lnk')
     $shortcut = $shell.CreateShortcut($temp)
     $shortcut.TargetPath = $node.Source
-    $shortcut.Arguments = 'bridge.mjs --web'
+    $shortcut.Arguments = '--import ./portable-profile.mjs bridge.mjs --web'
     $shortcut.WorkingDirectory = Join-Path $dest 'app'
     $shortcut.IconLocation = (Join-Path $dest 'icon.ico') + ',0'
     $shortcut.Description = 'Oscar IA'

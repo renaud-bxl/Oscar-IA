@@ -7,7 +7,7 @@ import {createInterface} from 'node:readline'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {secondBrain} from './second-brain.mjs'
-import {oscarConnector,readOnlyProbe,serviceFailureCode} from './second-brain-personal.mjs'
+import {oscarConnector,permissionChecks,serviceFailureCode} from './second-brain-personal.mjs'
 import {experiments} from './simulation.mjs'
 import {application} from './core.mjs'
 import {providers,ask,installVibe,authorizeAgent} from './providers.mjs'
@@ -36,7 +36,7 @@ async function openExternal(url){
 const standalone=process.argv.includes('--simulation')
 // The personal credential never travels over a local web socket or HTTP.
 const native=!standalone && !process.argv.includes('--web')
-const probe=native?readOnlyProbe():null
+const probe=native?permissionChecks():null
 const brain=secondBrain({connector:native?oscarConnector():undefined,simulateBatch:true})
 const handle=standalone?null:application({providers,ask,run,engine,pick,brain,
   preview:native&&process.env.OSCAR_PREVIEW==='1'})
@@ -61,9 +61,10 @@ const docs=new Map(Object.entries({
 }))
 async function request(data){
   try{
-    if(data.action==='sbCheckReadOnly'){
+    if(data.action==='sbCheckReadOnly'||data.action==='sbDiagnose'){
       if(!probe)throw Error('Application de bureau requise.')
-      return {id:data.id,value:await probe(data.payload)}
+      const inspect=data.action==='sbDiagnose'?probe.diagnose:probe.readOnly
+      return {id:data.id,value:await inspect(data.payload)}
     }
     if(lab.handles(data.action,data.payload))return {id:data.id,value:await lab.handle(data.action,data.payload)}
     if(data.action==='manusApi'){

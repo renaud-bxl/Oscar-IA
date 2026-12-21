@@ -53,6 +53,9 @@ import WebKit
             return {mode:allowed?'both':'restricted',personal:true,homeOnly:true,read:allowed,write:allowed,
               rights:{read:allowed,write:allowed},checkedAt:Date.now(),httpStatus:200}
           }
+          case 'sbDiagnose':if(data.confirmed===true&&data.credential==='os_'+'0'.repeat(48))
+            return {httpStatus:200,checkedAt:1800000000000,wire:{can_read:false,can_write:false},decoded:{read:false,write:false}}
+            throw Error('Fixture only')
           case 'sbCheckReadOnly':if(data.confirmed===true&&data.credential==='os_'+'0'.repeat(48))
             return {accepted:true,read:true,write:false}
             throw Error('Fixture only')
@@ -70,7 +73,7 @@ import WebKit
         let size = NSScreen.main?.visibleFrame.size ?? NSSize(width:1360,height:940)
         window=NSWindow(contentRect:NSRect(x:0,y:0,width:min(1140,size.width-24),height:min(770,size.height-60)),
                         styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
-        window.title="Oscar IA · Test hors ligne 4 · Aucune clé réelle"
+        window.title="Oscar IA · Test hors ligne V2 bêta 10 · Aucune clé réelle"
         window.contentView=web
         window.center()
         window.makeKeyAndOrderFront(nil)

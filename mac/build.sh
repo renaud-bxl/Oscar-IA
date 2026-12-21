@@ -9,10 +9,11 @@ if [[ "$(basename "$(dirname "$src")")" == work && -d "$src/../../outputs" ]]; t
 else
     default="$src/Oscar-IA.app"
 fi
+if [[ "${OSCAR_PREVIEW:-}" == 1 ]]; then default="$(dirname "$default")/Oscar-IA-Apercu-v2b10.app"; fi
 dest=${1:-"$default"}
 [[ "$dest" == *.app ]] || { echo "Le nom de destination doit se terminer par .app." >&2; exit 1; }
 identifier=be.oscaria.desktop
-if [[ "${OSCAR_PREVIEW:-}" == 1 ]]; then identifier=be.oscaria.desktop.preview.build4; fi
+if [[ "${OSCAR_PREVIEW:-}" == 1 ]]; then identifier=be.oscaria.desktop.preview.v2b10; fi
 light=0
 if [[ "${OSCAR_PREVIEW:-}" == 1 && "${OSCAR_LIGHT_PREVIEW:-}" == 1 ]]; then
     light=1
@@ -24,7 +25,7 @@ if [[ -e "$dest" ]]; then
     previous=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$dest/Contents/Info.plist" 2>/dev/null || true)
     [[ ! -L "$dest" && "$previous" == "$identifier" ]] || { echo "Une autre application occupe cette destination." >&2; exit 1; }
 fi
-for file in bridge.mjs public/index.html; do
+for file in bridge.mjs core.mjs second-brain-personal.mjs second-brain.mjs public/index.html public/second-brain.js public/second-brain.css; do
     [[ -s "$src/$file" ]] || { echo "Fichier source manquant : $file" >&2; exit 1; }
 done
 mkdir -p "$(dirname "$dest")"
@@ -44,7 +45,7 @@ if [[ $light == 0 ]]; then
     cp "$OSCAR_NODE" "$resources/runtime/node"
     cp "$OSCAR_NODE_LICENSE" "$resources/runtime/LICENSE"
     /bin/bash "$src/mac/check-runtime.sh" "$resources/runtime"
-else
+elif [[ "${OSCAR_LOCAL_ONLY:-}" != 1 ]]; then
     cp "$src/mac/runtime-setup.sh" "$resources/"
 fi
 cp -R "$src/public" "$resources/public"
@@ -62,8 +63,9 @@ cat > "$contents/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>be.oscaria.desktop</string>
   <key>CFBundleExecutable</key><string>OscarIA</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>4</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>10</string>
+  <key>CFBundleShortVersionString</key><string>2.0.0</string>
+  <key>OscarReleaseVersion</key><string>2.0.0-beta.10</string>
   <key>LSMinimumSystemVersion</key><string>13.5</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
@@ -76,10 +78,14 @@ if [[ -s "$src/mac/AppIcon.icns" ]]; then
     /usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string AppIcon.icns' "$contents/Info.plist"
 fi
 if [[ "${OSCAR_PREVIEW:-}" == 1 ]]; then
-    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $identifier" -c 'Set :CFBundleVersion 4' -c "Set :CFBundleDisplayName Oscar IA Aperçu 4" -c "Set :CFBundleName Oscar IA Aperçu 4" "$contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $identifier" -c "Set :CFBundleDisplayName Oscar IA Aperçu V2 bêta 10" -c "Set :CFBundleName Oscar IA Aperçu V2 bêta 10" "$contents/Info.plist"
 fi
 if [[ $light == 1 ]]; then
     /usr/libexec/PlistBuddy -c 'Add :OscarLightPreview bool true' "$contents/Info.plist"
+    if [[ "${OSCAR_LOCAL_ONLY:-}" == 1 ]]; then
+        /usr/libexec/PlistBuddy -c 'Add :OscarLocalOnly bool true' "$contents/Info.plist"
+        [[ ! -e "$resources/runtime-setup.sh" ]]
+    fi
 fi
 plutil -lint "$contents/Info.plist"
 find "$resources" -name .DS_Store -delete

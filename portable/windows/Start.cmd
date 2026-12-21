@@ -8,7 +8,7 @@ if errorlevel 1 (
   exit /b 1
 )
 pushd "%~dp0app" || exit /b 1
-node.exe bridge.mjs --web
+node.exe --import ./portable-profile.mjs bridge.mjs --web
 set "result=%ERRORLEVEL%"
 popd
 if not "%result%"=="0" pause

@@ -139,3 +139,16 @@ test('Offline or DMG-only releases never advertise a direct archive', async () =
   }
   assert.doesNotMatch(src('install.html'), /href="[^"]+\.zip"/i)
 })
+
+test('V2 beta 10 · all installation buttons and checksums use the same release',()=>{
+  const tag='v2.0.0-beta.10',linux='Oscar-IA-Linux-x64.AppImage'
+  const next=release(9,dmg,zip,exe,linux,sums)
+  next.tag_name=tag
+  next.published_at='2026-12-21T05:00:00Z'
+  for(const a of next.assets)a.browser_download_url=base+tag+'/'+a.name
+  const files=collectBuilds([release(9,dmg,zip,exe,linux,sums),next])
+  for(const [system,names] of Object.entries({mac:[dmg,zip],win:[exe],linux:[linux]})){
+    assert.deepEqual(Array.from(files[system],a=>a.url),names.map(name=>base+tag+'/'+name))
+    for(const a of files[system])assert.equal(a.checksum,base+tag+'/'+sums)
+  }
+})

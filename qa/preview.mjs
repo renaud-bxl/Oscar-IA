@@ -1,4 +1,4 @@
-// node qa/preview.mjs /path/to/Oscar-IA-Apercu.app
+// node qa/preview.mjs /path/to/Oscar-IA-Apercu-v2b10.app
 import {spawn} from 'node:child_process'
 import {createInterface} from 'node:readline'
 import {randomUUID,randomBytes} from 'node:crypto'
@@ -11,6 +11,16 @@ import {createContext,runInContext} from 'node:vm'
 import {setTimeout as delay} from 'node:timers/promises'
 
 const resources=resolve(process.argv[2],'Contents/Resources')
+// Keep the real bundle mode while running all tests under a disposable HOME.
+const plist=readFileSync(join(resources,'../Info.plist'),'utf8')
+const field=key=>new RegExp('<key>'+key+'</key>\\s*<string>([^<]*)</string>').exec(plist)?.[1]
+const identifier=field('CFBundleIdentifier')
+assert.ok(['be.oscaria.desktop.preview.v2b10','be.oscaria.desktop'].includes(identifier),'Unknown bundle identifier')
+const preview=identifier==='be.oscaria.desktop.preview.v2b10'
+assert.equal(field('CFBundleVersion'),'10')
+assert.equal(field('CFBundleShortVersionString'),'2.0.0')
+assert.equal(field('OscarReleaseVersion'),'2.0.0-beta.10')
+if(process.argv[3])assert.equal(process.argv[3],preview?'preview':'release')
 const home=mkdtempSync(join(tmpdir(),'oscar-isolated-'))
 const log=join(home,'journal.log')
 writeFileSync(log,'')
@@ -18,11 +28,16 @@ const scenario=name=>writeFileSync(join(home,'sb-fixture'),name)
 scenario('both')
 const history=()=>readFileSync(log,'utf8').trim().split('\n').filter(Boolean)
 const embedded=join(resources,'runtime','node')
-const light=existsSync(join(resources,'runtime-setup.sh'))
+const localOnly=/<key>OscarLocalOnly<\/key>\s*<true\s*\/>/.test(plist)
+const light=localOnly||existsSync(join(resources,'runtime-setup.sh'))
+assert.ok(preview||!light,'Public package requires the private runtime')
+if(localOnly)assert.ok(!existsSync(join(resources,'runtime-setup.sh')))
 assert.equal(existsSync(embedded),!light,'Ambiguous or missing runtime')
 console.log(light?'Light preview — using the local development runtime for the engine test':'Embedded runtime — test without system Node')
+const env={PATH:'/usr/bin:/bin',HOME:home,TMPDIR:home,OSCAR_MAC_DESKTOP:'1',OSCAR_PREVIEW:preview?'1':'0',OSCAR_FIXTURES:'isolated'}
+if(preview)env.OSCAR_HOME=join(home,'.oscar-ia-preview-v2b10')
 const child=spawn(light?process.execPath:embedded,['--import',fileURLToPath(new URL('./offline.mjs',import.meta.url)),join(resources,'bridge.mjs')],
-  {cwd:resources,stdio:['pipe','pipe','pipe'],env:{PATH:'/usr/bin:/bin',HOME:home,TMPDIR:home,OSCAR_PREVIEW:'1',OSCAR_FIXTURES:'isolated'}})
+  {cwd:resources,stdio:['pipe','pipe','pipe'],env})
 const replies=new Map()
 const checkRedaction=line=>assert.ok(!/os_[a-f0-9]{48}|SB_PRIVATE_TEST_DETAIL/i.test(line),'Sensitive data in bridge output')
 createInterface({input:child.stderr}).on('line',line=>{
@@ -44,7 +59,10 @@ const call=(action,payload={})=>new Promise((yes,no)=>{
 })
 try{
   const init=await call('init')
-  assert.equal(init.base,join(home,'Oscar IA Aperçu 4'))
+  assert.equal(init.base,join(home,preview?'Oscar IA Aperçu V2 bêta 10':'Oscar IA'))
+  assert.deepEqual(init.settings,preview?{done:true,lang:'fr'}:{})
+  // Production presents onboarding. Complete it only in the fixture profile.
+  if(!preview)await call('settings',{folder:init.base,lang:'fr'})
   assert.deepEqual(init.projects,[])
   const cli=await call('cliCheck',{localOnly:true})
   const details=['gencode','muse','embedded'].map(i=>[i,cli[i].found,cli[i].signature,!!cli[i].canLogin])
@@ -86,6 +104,11 @@ try{
   assert.equal(modal().match(/type="checkbox" autocomplete="off" name="sbAccess"/g).length,2)
   assert.doesNotMatch(modal(),/type="radio"|Choisir un seul accès/)
   assert.match(modal(),/data-do="sbCheckKey"[^>]*disabled/)
+  assert.match(modal(),/data-do="sbDiagnostic"/)
+  await run("act('sbDiagnostic')")
+  assert.match(modal(),/sbProbeKey/)
+  assert.match(modal(),/data-do="sbRunProbe"[^>]*disabled/)
+  await run("act('sbKey')")
   assert.doesNotMatch(modal(),/checked|os_[a-f0-9]{48}/i)
   console.log('Extracted assets · dedicated icon under Catalogue IA, offer, URL, masked input, rights and disabled confirmation OK')
   await run("act('oauthOpen')")
@@ -98,7 +121,7 @@ try{
   await run("act('manusApi')")
   assert.match(modal(),/id="manusKey"/)
   assert.deepEqual(history(),[])
-  console.log('Bundled screens in simulated DOM: 4 passed. No login, no requests on display.')
+  console.log('Bundled screens in simulated DOM including diagnosis: passed. No login, no requests on display.')
   const p=await call('create',{folder:init.base,name:'Synthetic',brief:'SYNTHETIC_42'})
   const id=p.id
   await call('note',{id,title:'Private',body:'LOCAL_ONLY',shared:false})
@@ -143,10 +166,10 @@ try{
   // Exactly one connect per confirmation, without discovery, lookup or write.
   for(const [name,failure] of [
     ['401','unauthorized'],['403','forbidden'],['bad-json','protocol'],
-    ['bad-rights','protocol'],['unavailable','unavailable'],['restricted'],['read'],['both']
+    ['bad-rights','protocol'],['unavailable','unavailable'],['restricted'],['read'],['write'],['both']
   ]){
     scenario(name)
-    const read=name==='read'||name==='both',write=name==='both'
+    const read=name==='read'||name==='both',write=name==='write'||name==='both'
     const before=history(),start=Date.now()
     const report=await connection('both')
     if(failure)assert.deepEqual(report,{sbFailure:failure})
@@ -160,16 +183,22 @@ try{
       assert.equal(report.mode,name)
     }
     const active=await call('sbStatus',{id})
-    assert.equal(active.mode,read?name:'off')
-    if(read)await call('sbDisconnect',{id})
+    assert.equal(active.mode,read||write?name:'off')
+    if(read||write)await call('sbDisconnect',{id})
     assert.deepEqual(history(),[...before,'connect'])
     const check=await probe()
     assert.deepEqual(check,failure?{sbFailure:failure}:{accepted:read&&!write,read,write})
     assert.equal((await call('sbStatus',{id})).mode,'off')
     assert.deepEqual(history(),[...before,'connect','connect'])
+    const {checkedAt,...diagnostic}=await call('sbDiagnose',{confirmed:true,credential:'os_'+randomBytes(24).toString('hex')})
+    assert.ok(Number.isSafeInteger(checkedAt)&&checkedAt>=start&&checkedAt<=Date.now())
+    const httpStatus=name==='unavailable'?null:name==='401'||name==='403'?Number(name):200
+    assert.deepEqual(diagnostic,failure?{httpStatus,issue:failure}:{httpStatus,wire:{can_read:read,can_write:write},decoded:{read,write}})
+    assert.equal((await call('sbStatus',{id})).mode,'off')
+    assert.deepEqual(history(),[...before,'connect','connect','connect'])
   }
   assert.deepEqual(await call('get',{id}),initial)
-  console.log('Packaged bridge mocks: 401, 403, malformed 200, unavailable, no rights, read-only and both. One connect per check. No probe session or project change.')
+  console.log('Packaged bridge mocks: 9 cases × connection, read-only probe and diagnosis. One connect per check. No probe session or project change.')
   const manus=(op,params={})=>call('manusApi',{op,...params})
   assert.equal((await manus('verify',{key:randomUUID()})).connected,true)
   const task=await manus('preview',{prompt:'Proposer une affiche fictive.'})
@@ -184,7 +213,10 @@ try{
   }
   assert.deepEqual(history().slice(-5),['user.me','task.create','task.listMessages','meta','router'])
   assert.ok(!history().includes('blocked'))
-  assert.ok(!readdirSync(home).includes('.oscar-ia'))
+  const dirs=readdirSync(home)
+  assert.ok(!dirs.includes('.oscar-ia-preview-5'))
+  assert.equal(dirs.includes('.oscar-ia-preview-v2b10'),preview)
+  assert.equal(dirs.includes('.oscar-ia'),!preview)
   console.log('Manus, Muse and Genspark Router mocks: passed. Network disabled.')
 }finally{
   child.stdin.end()

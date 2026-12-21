@@ -106,6 +106,6 @@ export async function mistralAnswer({binary,model,prompt,signal,cwd,env,activePr
     })
     signal.addEventListener('abort',cancel,{once:true})
     if (signal.aborted) return cancel()
-    send('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'oscar-ia',version:'0.1.0'}})
+    send('initialize',{protocolVersion:1,clientCapabilities:{},clientInfo:{name:'oscar-ia',version:'2.0.0-beta.10'}})
   })
 }

@@ -3,8 +3,8 @@ import Security
 
 // Dedicated to Oscar IA. Never enumerate or return other applications' secrets.
 enum SecureKeys {
-    static let service = Bundle.main.bundleIdentifier == "be.oscaria.desktop.preview.build4"
-        ? "be.oscaria.desktop.preview.build4.oscar-g.v1" : "be.oscaria.desktop.oscar-g.v1"
+    static let service = Bundle.main.bundleIdentifier == "be.oscaria.desktop.preview.v2b10"
+        ? "be.oscaria.desktop.preview.v2b10.oscar-g.v1" : "be.oscaria.desktop.oscar-g.v1"
     static let names = ["openai":"OPENAI_API_KEY","claude":"ANTHROPIC_API_KEY","gemini":"GEMINI_API_KEY",
       "muse":"MODEL_API_KEY","mistral":"MISTRAL_API_KEY","deepseek":"DEEPSEEK_API_KEY","lmstudio":"LM_API_TOKEN"]
     static func query(_ id: String) -> [String:Any] {

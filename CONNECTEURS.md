@@ -1,6 +1,6 @@
 # Brancher les IA dans OSCAR IA
 
-Pour la clé Oscar dédiée, utilise **Connecter Second Brain** dans l’application de bureau. Le service publié reste à vérifier. Pour les essais isolés, ouvre **Oscar-Simulation.command**. Les nouveaux agents sont exclus de la connexion automatique. Voir les [prérequis GenCode et Muse Code](CLIENTS-CLI.md), [les simulations Meta](MUSE.md) et [la mémoire facultative Second Brain](SECOND-BRAIN.md). Les instructions suivantes concernent uniquement le mode normal.
+Pour la clé Oscar dédiée, utilise **Connecter Second Brain** dans l’application de bureau. La connexion réelle a réussi dans l’Aperçu 5. Les résultats de recherche et les ajouts restent à vérifier. Pour les essais isolés, ouvre **Oscar-Simulation.command**. Les nouveaux agents sont exclus de la connexion automatique. Voir les [prérequis GenCode et Muse Code](CLIENTS-CLI.md), [les simulations Meta](MUSE.md) et [la mémoire facultative Second Brain](SECOND-BRAIN.md). Les instructions suivantes concernent uniquement le mode normal.
 
 ## Aperçu de bureau
 

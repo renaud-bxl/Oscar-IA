@@ -112,6 +112,11 @@ dialog.sbWelcome{width:min(884px,95vw);padding:22px 24px 0}
 .sbLocal svg{color:#8edbc4}
 .sbAccessPanel .sbCheck{font-weight:400}
 .sbAccessPanel .sbTransport{font-size:12px}
+.sbChecks button{font-size:13px;white-space:normal}
+.sbTrace{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:14px}
+.sbTrace strong{font-size:13px;color:var(--lav)}
+.sbTrace code{font-size:13px;color:#e3def7;white-space:normal}
+.sbTrace code+strong{margin-top:8px}
 .sbAccessPanel .sbOption{font-weight:450}
 .sbAccessPanel #sbCredential{font-size:15px;min-height:44px}
 .sbWelcome footer{padding:14px 0 20px;margin-top:12px;position:sticky;bottom:0;background:#1b1c24;border-top:1px solid var(--line);z-index:3}

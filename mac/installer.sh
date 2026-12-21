@@ -18,6 +18,9 @@ app=$(cd "$1" && pwd -P)
 plist="$app/Contents/Info.plist"
 identifier=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
 [[ "$identifier" == be.oscaria.desktop ]] || fail "L’installateur accepte uniquement la version de distribution d’Oscar IA."
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == 2.0.0 &&
+   "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == 10 &&
+   "$(/usr/libexec/PlistBuddy -c 'Print :OscarReleaseVersion' "$plist")" == 2.0.0-beta.10 ]] || fail "Version du paquet Oscar IA inattendue."
 verify_application() {
     local package=$1 runtime="$1/Contents/Resources/runtime" entry
     for entry in "$package" "$package/Contents" "$package/Contents/MacOS" "$package/Contents/Resources" "$runtime"; do
@@ -56,7 +59,7 @@ verify_application "$stage/Oscar-IA.app"
 readme="$stage/LIRE-MOI - README - LEESMIJ.txt"
 archs=$(/usr/bin/lipo -archs "$app/Contents/MacOS/OscarIA")
 minimum=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$plist")
-version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+version=$(/usr/libexec/PlistBuddy -c 'Print :OscarReleaseVersion' "$plist")
 printf 'OSCAR IA  %s\nmacOS %s+   ·   %s\n\n' "$version" "$minimum" "$archs" > "$readme"
 cat >> "$readme" <<'TEXT'
 FRANÇAIS

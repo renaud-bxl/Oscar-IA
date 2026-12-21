@@ -59,10 +59,29 @@ function validEnvelope(result,action){
   ensure(action==='search'&&result.ok===true&&identity)
 }
 
-async function decode(response,action){
+// Cross-check the literal booleans in a *validated flat* connect response.
+// The contract permits four scalar fields, no commas or colons in any value.
+// Never use this second reading to grant access, or retain the response body.
+function wireFlags(text){
+  const flags=Object.create(null)
+  for(const field of text.trim().slice(1,-1).split(',')){
+    const pair=/^\s*"((?:[a-z_]|\\u[0-9a-fA-F]{4})+)"\s*:\s*(true|false)\s*$/.exec(field)
+    if(!pair)continue
+    const name=pair[1].replace(/\\u([\da-f]{4})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)))
+    if(name!=='can_read'&&name!=='can_write')continue
+    ensure(!Object.hasOwn(flags,name))
+    flags[name]=pair[2]==='true'
+  }
+  ensure(typeof flags.can_read==='boolean'&&typeof flags.can_write==='boolean')
+  return {can_read:flags.can_read,can_write:flags.can_write}
+}
+
+async function decode(response,action,trace){
   const strictIdentity=action==='connect'
   try{
     ensure(!response.redirected&&(!response.url||response.url===endpoint))
+    if(trace&&Number.isInteger(response.status)&&response.status>=100&&response.status<=599)
+      trace.httpStatus=response.status
     // Reject an HTTP error before parsing a JSON body or looking for rights.
     if(response.status===401)throw new ServiceFailure('unauthorized')
     if(response.status===403)throw new ServiceFailure('forbidden')
@@ -85,6 +104,11 @@ async function decode(response,action){
     if(strictIdentity)ensure(exact(result,'ok assistant can_read can_write')&&text.split(':').length===5&&
       typeof result.can_read==='boolean'&&typeof result.can_write==='boolean')
     validEnvelope(result,action)
+    if(strictIdentity){
+      const wire=wireFlags(text),decoded=access(result)
+      if(trace){trace.wire=wire;trace.decoded=decoded}
+      if(wire.can_read!==decoded.read||wire.can_write!==decoded.write)throw new ServiceFailure('mismatch')
+    }
     return result
   }catch(err){throw safeFailure(err,'protocol')}
   finally{if(response.body&&!response.body.locked)await response.body.cancel().catch(()=>{})}
@@ -104,33 +128,42 @@ function projectResults(reply){
   })
 }
 
-async function request(fetchImpl,signal,key,payload){
+async function request(fetchImpl,signal,key,payload,trace){
   const body=JSON.stringify(payload)
   ensure(!body.includes(key))
   const response=await fetchImpl(endpoint,{method:'POST',signal,body,redirect:'error',
     credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',
     headers:{'Content-Type':'application/json','Accept':'application/json','X-Oscar-Key':key}})
-  const result=await decode(response,payload.action)
+  const result=await decode(response,payload.action,trace)
   signal.throwIfAborted()
   return result
 }
 
-// Deliberately separate from sbConnect. No project, session, search, write,
-// retry, browser transport or OAuth. A wider key fails this specific check.
-export function readOnlyProbe({fetchImpl=globalThis.fetch}={}){
+// The two one-shot checks share the same in-flight guard. Neither constructs
+// a session or accesses a project. No retry, header fallback, search or write.
+export function permissionChecks({fetchImpl=globalThis.fetch,clock=Date.now}={}){
   let pending=false
-  return async d=>{
+  async function check(d,diagnose){
     ensure(!pending&&exact(d,'credential confirmed')&&d.confirmed===true&&validKey(d.credential))
+    const trace=diagnose?{checkedAt:clock(),httpStatus:null}:undefined
     pending=true
     try{
-      const value=await request(fetchImpl,AbortSignal.timeout(15000),d.credential,{action:'connect'})
+      const value=await request(fetchImpl,AbortSignal.timeout(15000),d.credential,{action:'connect'},trace)
+      if(diagnose)return trace
       const rights=access(value)
       ensure(typeof rights.read==='boolean'&&typeof rights.write==='boolean')
       return {accepted:rights.read&&!rights.write,...rights}
-    }catch(err){throw safeFailure(err,'unavailable')}
+    }catch(err){
+      const failure=safeFailure(err,'unavailable')
+      if(!diagnose)throw failure
+      if(failure.code==='mismatch')return {...trace,issue:'mismatch'}
+      return {checkedAt:trace.checkedAt,httpStatus:trace.httpStatus,issue:failure.code}
+    }
     finally{pending=false}
   }
+  return {readOnly:d=>check(d,false),diagnose:d=>check(d,true)}
 }
+export const readOnlyProbe=options=>permissionChecks(options).readOnly
 
 // No key in the URL, filesystem, status object, pending approvals or logs.
 // A fixed local lifetime is an Oscar limit, not a server expiry claim.

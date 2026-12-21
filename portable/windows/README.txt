@@ -1,6 +1,16 @@
-Oscar IA  |  Windows  |  Édition locale pour navigateur
+Oscar IA  |  {version}  |  Windows x64  |  Édition locale pour navigateur
 
 FRANÇAIS
+
+Édition de test x64. Utilise uniquement les lanceurs fournis. Le profil de
+test se trouve dans %USERPROFILE%\.oscar-ia-portable-{version}. L’index des projets,
+les préférences et le catalogue local sont distincts de la version de bureau.
+Garde uniquement des données fictives dans cette édition. Ne sélectionne pas
+un projet existant. Les variables de ton environnement et les services locaux
+peuvent rester accessibles. Ce profil séparé ne constitue pas un bac à sable.
+
+Second Brain fonctionne en simulation. La connexion personnelle et le
+diagnostic de clé exigent l’application de bureau. Ne saisis aucune clé.
 
 1. Extrais tout le ZIP. Node.js 22 ou plus récent doit être disponible.
    Si besoin, installe la version LTS depuis https://nodejs.org/ et relance.
@@ -22,6 +32,15 @@ Oscar puis retire uniquement son raccourci du menu Démarrer et son dossier
 %LOCALAPPDATA%\Oscar-IA. Garde tes projets en dehors du dossier d’installation.
 
 ENGLISH
+
+Test edition for x64. Use the supplied launchers only. The test profile is
+%USERPROFILE%\.oscar-ia-portable-{version}. The project index, preferences and
+local catalog are separate from the desktop version. Use fictional data
+only. Do not select an existing project. Environment variables and local
+services may remain accessible. This separate profile is not a sandbox.
+
+Second Brain runs in demo mode. Personal sign-in and the key check require
+the desktop app. Do not enter credentials.
 
 1. Extract the entire ZIP. Node.js 22 or newer must be available.
    If necessary, install the LTS release from https://nodejs.org/ and retry.

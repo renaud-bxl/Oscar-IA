@@ -20,6 +20,7 @@ function connectReply(){
     case 'unavailable':throw Error('SB_PRIVATE_TEST_DETAIL')
     case 'restricted':return Response.json({...identity,can_read:false,can_write:false})
     case 'read':return Response.json({...identity,can_read:true,can_write:false})
+    case 'write':return Response.json({...identity,can_read:false,can_write:true})
     case 'both':return Response.json({...identity,can_read:true,can_write:true})
     default:mark('blocked');throw Error('Unknown fixture')
   }

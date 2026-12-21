@@ -8,7 +8,7 @@ export LC_ALL=C
 release=node-v24.24.0-darwin-arm64
 sha=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
 [[ $# == 0 && "$HOME" == /* && "$HOME" != / ]] || exit 4
-parent="$HOME/Library/Application Support/be.oscaria.desktop.preview.build4"
+parent="$HOME/Library/Application Support/be.oscaria.desktop.preview.v2b10"
 target="$parent/$release"
 [[ ! -L "$parent" && ! -L "$target" ]] || exit 3
 /bin/mkdir -p "$parent"
