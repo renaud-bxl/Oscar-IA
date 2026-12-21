@@ -20,8 +20,11 @@
     }
     const label = active.dataset.os==='windows'?'PowerShell':'Terminal'
     const command = document.getElementById('checksum-command')
-    command.textContent=commands[active.dataset.os]
-    command.previousElementSibling.textContent=label
+    const zip = document.getElementById('checksum-zip')
+    zip.hidden = active.dataset.os!=='macos' || mac.dataset.format!=='DMG' || mac.dataset.zip!=='true'
+    zip.textContent = zip.hidden ? '' : 'shasum -a 256 Oscar-IA-macOS-arm64.zip'
+    command.textContent = active.dataset.os==='macos' && !mac.dataset.format ? '' : commands[active.dataset.os]
+    command.previousElementSibling.textContent = command.textContent ? label : ''
   }
   document.addEventListener('oscar-builds',showChecksum)
   function choose(active, push = false) {

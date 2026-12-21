@@ -6,6 +6,13 @@ const scheme = 'oscar-ui'
 const origin = scheme + '://app/'
 const entry = origin + 'index.html'
 const assets = new Map([
+  ['cli.js','text/javascript; charset=utf-8'],['brain-oauth.js','text/javascript; charset=utf-8'],
+  ['manus.js','text/javascript; charset=utf-8'],
+  ['genspark.js', 'text/javascript; charset=utf-8'],
+  ['muse.js', 'text/javascript; charset=utf-8'],
+  ['muse.css', 'text/css; charset=utf-8'],
+  ['second-brain.js', 'text/javascript; charset=utf-8'],
+  ['second-brain.css', 'text/css; charset=utf-8'],
   ['brands.js', 'text/javascript; charset=utf-8'],
   ['store.js', 'text/javascript; charset=utf-8'],['store.css', 'text/css; charset=utf-8'],
   ['index.html', 'text/html; charset=utf-8'],
@@ -26,6 +33,13 @@ const assets = new Map([
 ])
 const urls = new Map([...assets.keys()].map(name => [origin + name, name]))
 const actions = new Set([
+  'cliInspect','cliCheck','cliLogin','manusApi','cliPrepare','cliSimulate','cliDiscard',
+  'oauthStatus','oauthDiscover','oauthAuthorize','oauthCancel','oauthDisconnect',
+  'sbExample','sbPrepareBatch','sbCommitBatch',
+  'gsInspect','gsPreview','gsDiscard','gsCommit',
+  'museOpen','museClose','musePreview','museDiscard','museCommit','musePoll','museDownload',
+  'sbStatus','sbConnect','sbCheckReadOnly','sbDisconnect','sbDiscard','sbPrepareSearch','sbSearch','sbPrepareLookup','sbPrepareRead',
+  'sbPrepareWrite','sbCommitWrite','sbSimulate',
   'installVibe','authorizeAgent',
   'init','planReply','vault','keyStatus','keyForget','keyStore','helpLink','settings','catalog','progress','download','cancelDownload','modelLink','advice','pilotPlan','reply','providers','hardware','folder','gguf','probe','key','register','start','stop',
   'create','get','cancel','configure','run','note','removeNote','export','modelFolder'

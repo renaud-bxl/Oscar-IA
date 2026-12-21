@@ -62,5 +62,11 @@
 .package .checksum {display:block;text-align:center;font-size:13px;font-weight:510;color:#c9b9ff;margin-top:8px;text-decoration:underline;text-underline-offset:3px}
 .package .checksum:hover {color:#eee8ff}
 #checksum-command:empty {display:none}
-[data-system=mac]:not([data-format=ZIP]) .zip-instructions,[data-system=mac][data-format=ZIP] .dmg-instructions {display:none}
+[data-system=mac]:not([data-zip=true]) .zip-instructions,[data-system=mac][data-format=ZIP] .dmg-instructions {display:none}
+.package .direct-zip {color:#dfd3ff;border-color:#7560a4;background:#302744}
+.package .direct-zip:hover {color:#fff;border-color:#b9a5ff;background:#473565}
+#mac-zip-note {font-size:13px;color:#c5bdde;margin:-5px 0 16px}
+#mac-panel .files {gap:16px}
+#mac-panel .file {overflow-wrap:anywhere}
+#mac-panel[data-format=DMG] .zip-instructions {margin-top:10px}
 .shell-label {display:block;margin-top:14px;color:#c5b9eb;font-weight:550;font-size:13px}

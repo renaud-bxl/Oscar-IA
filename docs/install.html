@@ -20,9 +20,9 @@
   <link rel="icon" href="logo.svg">
   <link rel="stylesheet" href="site.css?v=brain2">
   <script defer src="art.js"></script>
-  <link rel="stylesheet" href="install.css">
-  <script defer src="site.js?v=brain2"></script>
-  <script defer src="install.js"></script>
+  <link rel="stylesheet" href="install.css?v=maczip1">
+  <script defer src="site.js?v=maczip1"></script>
+  <script defer src="install.js?v=maczip1"></script>
 </head>
 <body class="guide">
   <a class="skip" href="#setup" data-fr="Accéder aux téléchargements">Skip to downloads</a>
@@ -43,7 +43,7 @@
       <div>
         <p class="eyebrow"><span class="beacon"></span><span data-fr="Guide d’installation · bêta">Installation guide · beta</span></p>
         <h1 data-fr="Installe Oscar IA">Install Oscar IA</h1>
-        <p data-fr="Choisis ton système et télécharge l’application de bureau. Node.js est inclus.">Choose your operating system and download the desktop app. Node.js is included.</p>
+        <p data-fr="Choisis ton système et télécharge Oscar. Node.js est intégré à l’application, tu n’as rien à installer séparément.">Choose your operating system and download Oscar. Node.js comes with the app, so you don’t need to install it separately.</p>
       </div>
       <canvas id="guide-art" aria-hidden="true"></canvas>
     </div>
@@ -64,18 +64,23 @@
     <noscript><p>Downloads / Téléchargements</p><p><a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/Oscar-IA-macOS-arm64.dmg">macOS DMG</a> · <a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/Oscar-IA-Windows-x64.exe">Windows EXE</a> · <a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/Oscar-IA-Linux-x64.AppImage">Linux AppImage</a> · <a href="https://github.com/renaud-bxl/Oscar-IA/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a></p></noscript>
     <section class="setup-panel" role="tabpanel" data-system="mac" id="mac-panel" aria-labelledby="mac-tab" tabindex="0">
       <div class="package">
-        <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>macOS</h2><p data-fr="Puce Apple · macOS 13 ou ultérieur">Apple silicon · macOS 13 or later</p></div></div>
+        <div class="package-title"><img src="logo.svg" alt="" width="43" height="43"><div><h2>macOS</h2><p data-fr="Puce Apple · macOS 13.5 ou ultérieur">Apple silicon · macOS 13.5 or later</p></div></div>
         <div class="files"></div>
+        <p id="mac-zip-note" role="status" hidden></p>
         <p class="fine" data-fr="Vérifie la ligne « Puce » dans le menu Apple → À propos de ce Mac. Cette version est destinée aux puces de la série M.">Check “Chip” in Apple menu → About This Mac. This build is for M-series chips.</p>
       </div>
       <div class="instructions">
         <h2 data-fr="Installer l’application Mac">Set up the Mac app</h2>
         <ol>
-          <li><h3 data-fr="Ouvre le fichier">Open the file</h3><p data-fr="Double-clique sur le fichier DMG téléchargé pour ouvrir le disque d’installation." class="dmg-instructions">Double-click the downloaded DMG to open the installer disk image.</p><p class="zip-instructions" data-fr="Double-clique sur le ZIP dans le Finder pour extraire l’application Mac.">Double-click the ZIP in Finder to extract the Mac app.</p></li>
-          <li><h3 data-fr="Copie Oscar dans Applications">Move Oscar to Applications</h3><p data-fr="Glisse Oscar dans Applications, puis ouvre-le depuis ce dossier. Si tu as ouvert un DMG, éjecte ensuite le disque d’installation.">Drag Oscar to Applications and open it from there. If you opened a DMG, eject the installer disk image afterwards.</p></li>
+          <li>
+            <h3 data-fr="Ouvre le fichier téléchargé">Open your download</h3>
+            <p class="dmg-instructions" data-fr="DMG · Double-clique sur l’image disque pour afficher l’application et le raccourci Applications.">DMG · Double-click the disk image to see the app and the Applications shortcut.</p>
+            <p class="zip-instructions" data-fr="ZIP direct via GitHub · Dans le Finder, décompresse le ZIP et ouvre le dossier « Oscar IA ». Il contient Oscar-IA.app et le guide. Tu n’as pas besoin du DMG.">Direct ZIP from GitHub · Extract the ZIP in Finder and open the “Oscar IA” folder. It contains Oscar-IA.app and the guide. You can skip the DMG.</p>
+          </li>
+          <li><h3 data-fr="Copie Oscar dans Applications">Move Oscar to Applications</h3><p data-fr="Glisse Oscar-IA.app dans Applications et ouvre-la depuis ce dossier. Node.js est inclus. Si tu as utilisé un DMG, éjecte ensuite le disque.">Drag Oscar-IA.app to Applications and open it from there. Node.js is included. If you used a DMG, eject the disk afterwards.</p></li>
           <li><h3 data-fr="Choisis les autorisations">Choose permissions</h3><p data-fr="L’accès Accessibilité sert uniquement au pilotage des fenêtres. Tu peux découvrir Oscar sans l’activer. Chaque action du pilote exige ton accord.">Accessibility access is only needed for window control. Explore Oscar without it if you prefer. Each copilot action requires your approval.</p></li>
         </ol>
-        <div class="caution" data-fr="Cette bêta ne dispose ni d’une signature de distribution Apple ni d’une notarisation. Gatekeeper peut bloquer son ouverture. Vérifie la provenance du fichier et respecte les règles de ton organisation.">This beta has no Apple distribution signature or notarization. Gatekeeper may block it. Verify the file’s source and follow your organisation’s policies.</div>
+        <div class="caution" data-fr="GitHub héberge les fichiers. Le téléchargement ne fournit ni signature Apple Developer ID ni notarisation. macOS peut bloquer cette bêta avec les deux formats. En cas d’alerte, arrête l’installation et conserve les protections de ton Mac.">GitHub hosts the files. Downloading them provides neither an Apple Developer ID signature nor notarization. macOS may block this beta in either format. If you see a warning, stop the installation and keep your Mac’s protections enabled.</div>
       </div>
     </section>
     <section class="setup-panel" role="tabpanel" data-system="win" id="win-panel" aria-labelledby="win-tab" hidden tabindex="0">
@@ -128,7 +133,7 @@
     <section class="faq" id="help">
       <h2 data-fr="Dépannage">Troubleshooting</h2>
       <div>
-        <details open><summary data-fr="Comment vérifier le fichier ?">How do I verify a download?</summary><p data-fr="Sur GitHub, ouvre la version qui correspond au fichier téléchargé. Télécharge SHA256SUMS.txt, puis compare l’empreinte affichée par la commande ci-dessous avec la ligne portant le nom exact de ton fichier. Exécute la commande dans le dossier du téléchargement. En cas de différence, n’ouvre pas le fichier.">On GitHub, open the matching release. Download SHA256SUMS.txt, then run the command below in your download folder. Compare its output with the checksum listed for your exact filename. If they differ, do not open the file.</p><b class="shell-label"></b><code id="checksum-command" dir="ltr"></code></details>
+        <details open><summary data-fr="Comment vérifier le fichier ?">How do I verify a download?</summary><p data-fr="Sur GitHub, ouvre la version qui correspond au fichier téléchargé. Si SHA256SUMS.txt est disponible, télécharge-le. Depuis le dossier de téléchargement, exécute uniquement la commande correspondant à ton fichier. Compare le résultat avec la ligne qui porte son nom dans SHA256SUMS.txt. En cas de différence, n’ouvre pas le fichier.">On GitHub, open the matching release. If available, download SHA256SUMS.txt. In your downloads folder, run only the command for the file you chose. Compare its output with the checksum listed for your exact filename. If they differ, do not open the file.</p><b class="shell-label"></b><code id="checksum-command" dir="ltr"></code><code id="checksum-zip" dir="ltr" hidden></code></details>
         <details><summary data-fr="Aucun téléchargement ne s’affiche">No download appears</summary><p data-fr="Relance la vérification ou consulte « Toutes les versions ». Un fichier absent n’a peut-être pas encore été publié. Les archives de code source de GitHub ne sont pas des installateurs.">Retry the check or open All releases. The installer may not have been published yet. GitHub source archives are not installers.</p></details>
         <details><summary data-fr="Comment utiliser un modèle local ?">How do I run a local model?</summary><p data-fr="Le moteur local est facultatif. Installe llama.cpp avec llama-server ou llama-completion. Dans Oscar Local, ajoute un modèle GGUF de confiance, vérifie la mémoire estimée et active-le. Ollama et LM Studio sont aussi pris en charge.">The local engine is optional. Install llama.cpp with llama-server or llama-completion. In Oscar Local, add a trusted GGUF model, check its estimated memory use and activate it. Ollama and LM Studio are also supported.</p><a class="source" href="https://github.com/renaud-bxl/Oscar-IA/blob/main/MOTEUR.md" data-fr="Guide du moteur local ↗">Local engine guide (French) ↗</a></details>
         <details><summary data-fr="Le pilote ne détecte pas ma fenêtre sur Mac">Copilot cannot read my Mac window</summary><p data-fr="Dans Réglages Système → Confidentialité et sécurité → Accessibilité, vérifie l’accès d’Oscar. Affiche la fenêtre et ferme ses boîtes de dialogue. Les applications sensibles et certains contrôles sont exclus.">Check Oscar’s access under System Settings → Privacy &amp; Security → Accessibility. Show the window and close its dialogs. Sensitive apps and some controls are excluded.</p></details>

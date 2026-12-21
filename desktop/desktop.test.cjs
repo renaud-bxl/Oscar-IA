@@ -80,6 +80,27 @@ test('Bureau · requêtes simultanées et arrêt du véritable moteur par ses fl
   await assert.rejects(bridge.call('init'), /arrêté/)
 })
 
+test('Bureau · aucune variable Muse héritée par le pont simulé', async t => {
+  const dir = await temp(t)
+  await fs.writeFile(path.join(dir,'bridge.mjs'),`
+    process.stdin.once('data', data => {
+      const {id} = JSON.parse(data)
+      const value = Object.keys(process.env).some(k => k.toUpperCase() === 'MODEL_API_KEY')
+      console.log(JSON.stringify({id,value}))
+    })
+  `)
+  const previous = process.env.MODEL_API_KEY
+  process.env.MODEL_API_KEY = require('node:crypto').randomUUID()
+  let bridge
+  try { bridge = launch(dir) } finally {
+    if (previous === undefined) delete process.env.MODEL_API_KEY
+    else process.env.MODEL_API_KEY = previous
+  }
+  try {
+    assert.equal(await bridge.call('check'),false)
+  } finally { await bridge.close() }
+})
+
 test('Bureau · copie limitée aux modules et à l’interface dans les ressources livrées', async t => {
   const dir = await temp(t)
   const dest = path.join(dir,'bundle')

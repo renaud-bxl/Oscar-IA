@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
+const {randomUUID} = require('node:crypto')
 const {createVault} = require('./vault.cjs')
 const policy = require('./policy.cjs')
 
@@ -87,7 +88,7 @@ test('Clés · sérialisation des modifications et acceptation des seuls fournis
     await assert.rejects(keys.request('keyStore',{id:'claude',key}),/invalide/)
   }
   assert.deepEqual(calls,[])
-  const ids = ['openai','claude','gemini','muse','mistral','deepseek','lmstudio']
+  const ids = ['openai','claude','gemini','mistral','deepseek','lmstudio']
   await Promise.all(ids.map(id=>keys.request('keyStore',{id,key:'value-'+id})))
   await keys.settled()
   assert.deepEqual(await keys.request('keyStatus'),{enabled:true,ids})
@@ -96,6 +97,51 @@ test('Clés · sérialisation des modifications et acceptation des seuls fournis
   calls.length = 0
   await next.restore()
   assert.deepEqual(calls.map(c=>c.id),ids)
+})
+
+test('Clés · ancien enregistrement Muse ignoré, intact après modification des autres fournisseurs', async t => {
+  const {create,storage,file,calls} = await fixture(t)
+  const active = ['openai','claude','gemini','mistral','deepseek','lmstudio']
+  const entries = [...active,'muse'].map(id => [id,randomUUID()])
+  const original = storage.encryptString(JSON.stringify({version:1,entries}))
+  await fs.writeFile(file,original)
+  const keys = create()
+  assert.equal(await keys.restore(),true)
+  assert.deepEqual(calls.map(c=>c.id),active)
+  assert.deepEqual(await keys.request('keyStatus'),{enabled:true,ids:active})
+  calls.length = 0
+  for (const action of ['keyStore','keyForget']) {
+    await assert.rejects(keys.request(action,{id:'muse',key:randomUUID()}),/inconnu/)
+  }
+  assert.deepEqual(calls,[])
+  const session=randomUUID()
+  assert.equal(await keys.request('key',{id:'muse',key:session}),true)
+  assert.equal(await keys.request('key',{id:'muse',key:''}),true)
+  assert.ok(calls.length===2 && calls.every(c=>c.id==='muse') && calls[0].key===session && calls[1].key==='')
+  assert.deepEqual(await keys.request('keyStatus'),{enabled:true,ids:active})
+  calls.length=0
+  assert.deepEqual(await fs.readFile(file),original)
+  await keys.request('keyStore',{id:'claude',key:randomUUID()})
+  await keys.request('keyForget',{id:'gemini'})
+  const remaining = active.filter(id=>id!=='gemini')
+  assert.deepEqual(await keys.request('keyStatus'),{enabled:true,ids:remaining})
+  const saved = JSON.parse(storage.decryptString(await fs.readFile(file)))
+  assert.deepEqual(saved.entries.find(([id])=>id==='muse'),entries.at(-1))
+  const next = create()
+  assert.equal(await next.restore(),true)
+  assert.deepEqual(calls.map(c=>c.id),['claude','gemini',...remaining])
+})
+
+test('Clés · Genspark Router reste en mémoire et ne touche jamais au coffre', async t=>{
+  const {create,file,calls}=await fixture(t)
+  const store=create(), id='genspark', key=randomUUID()
+  await store.restore()
+  assert.equal(await store.request('key',{id,key}),true)
+  for(const action of ['keyStore','keyForget'])await assert.rejects(store.request(action,{id,key}),/inconnu/)
+  assert.equal(await store.request('key',{id,key:''}),true)
+  assert.ok(calls.length===2 && calls.every(c=>c.id===id) && calls[0].key===key && calls[1].key==='')
+  assert.deepEqual((await store.request('keyStatus')).ids,[])
+  await assert.rejects(fs.stat(file),{code:'ENOENT'})
 })
 
 test('Clés · un moteur occupé conserve le fichier précédent et les erreurs restent génériques', async t => {
@@ -119,11 +165,11 @@ test('Clés · un fichier illisible ou modifié hors de l’application reste in
   const keys = create()
   await keys.restore()
   await fs.writeFile(file,'foreign')
-  await assert.rejects(keys.request('keyStore',{id:'muse',key:'private'}))
+  await assert.rejects(keys.request('keyStore',{id:'claude',key:'private'}))
   const next = create()
   assert.equal(await next.restore(),false)
   assert.deepEqual(await next.request('keyStatus'),{enabled:false,ids:[]})
-  await assert.rejects(next.request('keyStore',{id:'muse',key:'private'}))
+  await assert.rejects(next.request('keyStore',{id:'claude',key:'private'}))
   assert.equal(await fs.readFile(file,'utf8'),'foreign')
   assert.deepEqual(calls,[])
 })

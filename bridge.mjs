@@ -1,9 +1,14 @@
 import http from 'node:http'
+import {manusTasks} from './manus-task.mjs'
+import {cliLogin} from './cli-login.mjs'
 import fs from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {createInterface} from 'node:readline'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
+import {secondBrain} from './second-brain.mjs'
+import {oscarConnector,readOnlyProbe,serviceFailureCode} from './second-brain-personal.mjs'
+import {experiments} from './simulation.mjs'
 import {application} from './core.mjs'
 import {providers,ask,installVibe,authorizeAgent} from './providers.mjs'
 import {run} from './workflow.mjs'
@@ -22,8 +27,27 @@ async function pick(action){
     return (await exec('zenity',['--file-selection',...(dir?['--directory']:[])])).stdout.trim()
   }catch(e){if(e.code==='ENOENT')throw Error('Sélecteur indisponible. Saisis le chemin complet.');return ''}
 }
-const handle=application({providers,ask,run,engine,pick})
+// Authorization targets are created by the native OAuth client from
+// pinned metadata. No renderer-supplied URL or shell command is accepted.
+async function openExternal(url){
+  if(process.platform==='win32')await exec('rundll32.exe',['url.dll,FileProtocolHandler',url])
+  else await exec(process.platform==='darwin'?'/usr/bin/open':'xdg-open',[url])
+}
+const standalone=process.argv.includes('--simulation')
+// The personal credential never travels over a local web socket or HTTP.
+const native=!standalone && !process.argv.includes('--web')
+const probe=native?readOnlyProbe():null
+const brain=secondBrain({connector:native?oscarConnector():undefined,simulateBatch:true})
+const handle=standalone?null:application({providers,ask,run,engine,pick,brain,
+  preview:native&&process.env.OSCAR_PREVIEW==='1'})
+const lab=experiments({standalone,sharedBrain:native?brain:undefined})
+const cli=cliLogin(),manus=manusTasks()
 const docs=new Map(Object.entries({
+  genspark:'https://www.genspark.ai/api-platform',
+  'cli-gencode':'https://www.genspark.ai/helpcenter/gencode',
+  'cli-muse':'https://dev.meta.ai/docs/muse-code',
+  'cli-manus':'https://manus.im/docs/features/desktop',
+  'second-brain':'https://second-brain.yconlab.net',
   'agent-openai':'https://developers.openai.com/codex/auth/',
   'agent-claude':'https://code.claude.com/docs/en/setup',
   'agent-gemini':'https://antigravity.google/docs/cli/',
@@ -37,6 +61,19 @@ const docs=new Map(Object.entries({
 }))
 async function request(data){
   try{
+    if(data.action==='sbCheckReadOnly'){
+      if(!probe)throw Error('Application de bureau requise.')
+      return {id:data.id,value:await probe(data.payload)}
+    }
+    if(lab.handles(data.action,data.payload))return {id:data.id,value:await lab.handle(data.action,data.payload)}
+    if(data.action==='manusApi'){
+      if(!native)throw Error('Application de bureau requise.')
+      return {id:data.id,value:await manus.handle(data.payload)}
+    }
+    if(data.action==='cliCheck'||data.action==='cliLogin'){
+      if(!native)throw Error('Application de bureau requise.')
+      return {id:data.id,value:await cli(data.action,data.payload)}
+    }
     if(data.action==='authorizeAgent' && !process.argv.includes('--web')){
       return {id:data.id,value:await authorizeAgent(data.payload?.id)}
     }
@@ -59,18 +96,25 @@ async function request(data){
     if(data.action==='helpLink'){
       const url=docs.get(data.payload?.id)
       if(!url)throw Error('Lien indisponible.')
-      if(process.platform==='win32')await exec('rundll32.exe',['url.dll,FileProtocolHandler',url])
-      else await exec(process.platform==='darwin'?'/usr/bin/open':'xdg-open',[url])
+      await openExternal(url)
       return {id:data.id,value:true}
     }
     const value=await handle(data.action,data.payload||{})
     return {id:data.id,value}
-  }catch(e){return {id:data.id,error:String(e.message||e).slice(0,800)}}
+  }catch(e){
+    // Structured failures keep Swift and Electron from reformatting the
+    // error. The only possible detail is a locally defined status code.
+    const sbFailure=serviceFailureCode(e)
+    if(sbFailure)return {id:data.id,value:{sbFailure}}
+    return {id:data.id,error:String(e.message||e).slice(0,800)}
+  }
 }
 let closing=false
 async function exit(){
   if(closing)return
   closing=true
+  manus.close();lab.close()
+  if(standalone)return process.exit(0)
   try{await handle('shutdown');store.cancelDownload();await Promise.all([store.settled(),engine.stopModel()])}finally{process.exit(0)}
 }
 for(const s of ['SIGINT','SIGTERM','SIGHUP'])process.on(s,exit)
@@ -84,7 +128,7 @@ if(!process.argv.includes('--web')){
   rl.on('close',exit)
 }else{
   const token=randomBytes(32).toString('hex')
-  const files=new Map(['index.html','app.js','style.css','graph.css','graph.js','i18n.js','i18n-ui.js','i18n-extra.js','i18n-logs.js','setup.js','setup.css','brands.js','store.js','store.css','logo.svg','art.js','pilot.js','pilot.css'].map(x=>['/'+x,x]))
+  const files=new Map(['index.html','app.js','cli.js','brain-oauth.js','genspark.js','manus.js','muse.js','muse.css','second-brain.js','second-brain.css','style.css','graph.css','graph.js','i18n.js','i18n-ui.js','i18n-extra.js','i18n-logs.js','setup.js','setup.css','brands.js','store.js','store.css','logo.svg','art.js','pilot.js','pilot.css'].map(x=>['/'+x,x]))
   let origin
   const server=http.createServer(async(req,res)=>{
     const reject=(code=403)=>{res.writeHead(code);res.end()}
@@ -113,7 +157,7 @@ if(!process.argv.includes('--web')){
     const url=origin+'/#'+token
     console.log('OSCAR IA · Garde cette fenêtre ouverte. Ctrl+C pour quitter.\nAdresse privée de cette session : '+url)
     if(process.argv.includes('--no-open'))return
-    const [cmd,args]=process.platform==='win32'?['rundll32.exe',['url.dll,FileProtocolHandler',url]]:process.platform==='darwin'?['open',[url]]:['xdg-open',[url]]
+    const [cmd,args]=process.platform==='win32'?['rundll32.exe',['url.dll,FileProtocolHandler',url]]:process.platform==='darwin'?['/usr/bin/open',[url]]:['xdg-open',[url]]
     exec(cmd,args).catch(()=>console.log('Ouvre le lien privé ci-dessus dans ton navigateur.'))
   })
 }

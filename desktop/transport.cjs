@@ -6,6 +6,8 @@ const {createInterface} = require('node:readline')
 function launch(root, executable = process.execPath) {
   // Electron's own Node runtime reads a normal, unpacked bridge.mjs.
   const env = {...process.env, ELECTRON_RUN_AS_NODE:'1'}
+  // On Windows, environment names are case-insensitive.
+  for (const key of Object.keys(env)) if (key.toUpperCase() === 'MODEL_API_KEY') delete env[key]
   for (const key of ['NODE_OPTIONS','NODE_PATH','OSCAR_LLAMAPORT','OSCAR_LLAMATOKEN','OSCAR_LLAMAMODEL']) delete env[key]
   const child = spawn(executable, [path.join(root, 'bridge.mjs')], {
     cwd:root, env, windowsHide:true, shell:false, stdio:['pipe','pipe','ignore']

@@ -26,7 +26,7 @@ const btn=(a,t,i='',cls='',v='',attr='')=>'<button type="button" class="'+cls+'"
 const close=()=>dialog.close()
 dialog.addEventListener('close',()=>{
   if(dialog.contains($('#toast')))document.body.append($('#toast'))
-  if(!dialog.open)dialog.innerHTML=''
+  if(!dialog.open){sbClosed();oauthClosed();museClosed();gsClosed();manusClosed();cliClosed();dialog.innerHTML=''}
 })
 function message(s,bad=false){
   clearTimeout(toastTimer)
@@ -48,13 +48,15 @@ async function refreshKeys(){
   if(window.oscarNative||window.oscarDesktop)keyring=await rpc('keyStatus').catch(()=>({enabled:false,ids:[]}))
 }
 function rememberChoice(id){
+  if(id==='genspark')return '<small>'+L('Clé de session et crédits Router distincts du forfait Genspark. Copie l’identifiant exact du modèle depuis le portail.','Use a session key and separate Router credits. Copy the exact model ID from the portal.','Gebruik een sessiesleutel en aparte Router-tegoeden. Kopieer de exacte model-ID uit het portaal.')+'</small>'
+  if(id==='muse')return '<small>'+L('Clé Meta limitée à cette session. Muse Code se connecte séparément dans CLI.','Session-only Meta key. Connect Muse Code separately under CLI.','Meta-sleutel voor deze sessie. Verbind Muse Code afzonderlijk via CLI.')+'</small>'
   const stored=keyring.ids.includes(id)
   return (stored?'<small>'+L('Clé enregistrée. Une clé temporaire la remplace jusqu’à la fermeture.','Key saved. A temporary key overrides it until you quit.','Sleutel opgeslagen. Een tijdelijke sleutel vervangt deze tot je afsluit.')+'</small>':'')+
     (keyring.enabled?'<label class="row"><input type="checkbox" id="remember">'+L('Mémoriser la nouvelle clé dans le coffre du système','Save the new key in system-protected storage','Nieuwe sleutel in de systeemkluis bewaren')+'</label>':
     '<small>'+L('Clé temporaire pour cette session.','Temporary key for this session.','Tijdelijke sleutel voor deze sessie.')+'</small>')
 }
 async function setCredential(id,key){
-  const action=key?(keyring.enabled&&$('#remember')?.checked?'keyStore':'key'):keyring.ids.includes(id)?'keyForget':'key'
+  const action=['muse','genspark'].includes(id)?'key':key?(keyring.enabled&&$('#remember')?.checked?'keyStore':'key'):keyring.ids.includes(id)?'keyForget':'key'
   await rpc(action,{id,key})
   tested.clear()
   await refreshKeys()
@@ -66,6 +68,8 @@ function frame(){
   const nav=k=>btn('page',pages[k][1],pages[k][0],'nav '+(page===k?'active':''),k)
   $('#side').innerHTML='<div class="brand"><img src="logo.svg" alt="">Oscar IA</div>'+btn('new','Nouveau projet','plus','new')+
     '<nav>'+nav('home')+nav('projects')+nav('brain')+nav('pilot')+'</nav><div class="sep"></div><small>Intelligence</small>'+nav('team')+nav('engine')+nav('store')+
+    btn('sbLandingKey','Second Brain','secondBrain','nav sbDirect','','aria-label="Second Brain" title="'+L('Connecter Second Brain','Connect Second Brain','Second Brain verbinden')+'"')+
+    cliNav()+btn((window.oscarNative||window.oscarDesktop)&&!base.simulation?'manusApi':'manusOpen','Manus','star','nav','','aria-label="Manus"')+
     (base.projects.length?'<div class="sep"></div><small>Récents</small><div class="recent">'+base.projects.slice(0,6).map(picker).join('')+'</div>':'')+
     '<div class="bottom">'+btn('wizard',L('Assistant de démarrage','Setup assistant','Starthulp'),'star','nav')+'<div class="footnote">'+icon('lock',14)+' Données du projet sur disque</div></div>'
   $('#top').innerHTML='<div class="row crumb">'+icon(pages[page][0])+' '+pages[page][1]+(p&&['project','brain'].includes(page)?icon('chev',14)+'<b>'+e(p.name)+'</b>'+(p.demo?badge('Simulation'):''):'')+'</div><div class="row">'+(base.live?btn('open','<i class="dot"></i> Mission en cours','','quiet',base.live):'')+
@@ -91,7 +95,7 @@ function home(){
   btn('connections',avatars((ai.some(ready)?ai.filter(ready):ai).slice(0,4))+accountSummary()+icon('chev',14),'','quiet facesBtn')+
   btn('new','Continuer '+icon('arrow'),'','primary')+'</div></div>'+
   '<div class="suggestions">'+['Site web','Application','Campagne','Automatisation'].map((x,i)=>btn('suggest',x,'','pill',i)).join('')+'</div>'+
-  quickOffer()+
+  quickOffer()+sbCard()+
   '<div class="section"><h2>Prise en main</h2></div><div class="duo">'+
   btn('demo','<canvas id="hills"></canvas><div><small>Démo hors ligne</small><h3>Portfolio photo</h3><span class="link">'+icon('play',15)+' Lancer la simulation</span></div>','','demoCard panel')+
   btn('page','<div class="row"><span class="tile">'+icon('cpu',22)+'</span><div class="grow"><h3>Oscar Local</h3><small>'+e(hw?.cpu||'Analyse de la machine…')+(hw?' · '+Math.round(hw.ram)+' Go':'')+'</small></div>'+icon('chev')+'</div><div class="hwstat">'+(hw?localCount():'Détection du matériel en cours')+'</div>','','localCard panel','engine')+'</div>'+
@@ -121,23 +125,31 @@ function createForm(existing=false){
     btn(existing?'new':'existing',existing?'Créer un dossier':'Utiliser un dossier existant','', 'quiet')+btn('create',existing?'Ouvrir':'Créer le projet','arrow','primary',existing?'yes':'no'))
   $(existing?'#root':'#name').focus()
 }
+function lastTestedModel(a,m){
+  if(!m.ready || m.id!=='api' || !['muse','genspark'].includes(a.id))return ''
+  const prefix=a.id+'|'+m.id+'|'
+  return [...tested].findLast(tag=>tag.startsWith(prefix))?.slice(prefix.length)||''
+}
 function teamPage(){
   const connected=quickTargets()
   const desktop=ai.filter(a=>a.desktop&&accountOf(a))
   return heading('Connexions IA',L('Tout le travail se fait dans Oscar. Teste les agents détectés ou choisis une API.','All work happens in Oscar. Test the agents found or select an API.','Alles gebeurt in Oscar. Test de gevonden agenten of kies een API.'),btn('refresh','Actualiser','refresh')+btn('agents',L('Composer mon équipe','Build my team','Team samenstellen'),'team','primary'))+
-  quickOffer()+
+  cliCard()+sbCard()+manusCard()+quickOffer()+
+  '<details class="cliTrials"><summary>'+L('Essais hors ligne de Muse et Genspark','Offline demos of Muse and Genspark','Offline demo’s van Muse en Genspark')+'</summary>'+
+    btn('museOpen',L('Muse · Simulation','Muse · Simulation','Muse · Simulatie'),'star')+gsCard()+'</details>'+
   (desktop.length?'<div class="notice row wrap">'+avatars(desktop)+'<div class="grow"><b>'+L('Applications détectées','Apps detected','Gevonden apps')+' · '+desktop.length+'</b><small>'+desktop.map(a=>e(a.desktopName||a.name)).join(' · ')+'</small></div><b>'+L('Agents détectés','Agents detected','Gevonden agenten')+' · '+connected.length+'</b></div>':'')+
   '<div class="catalog">'+[...ai].sort((a,b)=>Number(!!accountOf(b)?.ready)-Number(!!accountOf(a)?.ready)||Number(b.desktop)-Number(a.desktop)).map(a=>{
     const account=accountOf(a), current=chooseMode(a)
     const target=quickTarget(a)
-    const verified=current.ready&&tested.has([a.id,current.id,target?.entry.model||current.defaultModel].join('|'))
+    const last=lastTestedModel(a,current)
+    const verified=current.ready&&tested.has([a.id,current.id,last||target?.entry.model||current.defaultModel].join('|'))
     const text=current.account?(current.ready?
       L('Les réponses arrivent dans Oscar avec la connexion de cet agent.','Replies arrive in Oscar through this agent’s sign-in.','Antwoorden komen in Oscar via de aanmelding van deze agent.'):
       L('Le connecteur doit être installé séparément.','Install the client separately.','Installeer de client afzonderlijk.')):tr(current.detail)
     return '<article class="panel"><div class="row">'+avatar(a.id)+'<h3 class="grow">'+e(providerName(a))+'</h3>'+(a.desktop?badge('App détectée'):'')+'</div>'+
     '<div class="mode"><b><i class="dot '+(verified?'':'off')+'"></i>'+e(modeName(current))+'</b><small>'+e(text)+'</small></div>'+
-    (verified?'<small>'+L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd')+'</small>':account&&current.account&&current.ready?'<small>'+e(clientLabel(account))+'</small>':'')+
-    '<footer class="wrap">'+btn('connect',L('Configurer','Set up','Instellen'),'','primary',a.id)+(a.keyEnv&&(keyring.ids.includes(a.id)||a.modes.some(m=>m.id==='api'&&m.ready))?btn('key','Clé','key','',a.id):'')+(a.id==='oscar'?btn('page','Moteur local','cpu','','engine'):'')+(ready(a)?btn('probe','Tester','activity','quiet',a.id):'')+'</footer></article>'
+    (verified?'<small>'+L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd')+(last?' · '+e(last):'')+'</small>':account&&current.account&&current.ready?'<small>'+e(clientLabel(account))+'</small>':'')+
+    '<footer class="wrap">'+(['muse','genspark'].includes(a.id)?btn('cliOpen','CLI','cpu','',a.id==='muse'?'muse':'gencode'):'')+btn('connect',['muse','genspark'].includes(a.id)?'API':L('Configurer','Set up','Instellen'),'','primary',a.id)+(a.keyEnv&&(keyring.ids.includes(a.id)||a.modes.some(m=>m.id==='api'&&m.ready))?btn('key','Clé','key','',a.id):'')+(a.id==='oscar'?btn('page','Moteur local','cpu','','engine'):'')+(ready(a)?btn('probe','Tester','activity','quiet',a.id):'')+'</footer></article>'
   }).join('')+'</div>'
 }
 function chooseMode(a,t){
@@ -151,7 +163,7 @@ function modeDetail(a,m,model){
 }
 function agentConfig(a,t,check=true,selected=!!t){
   const modes=connectionModes(a)
-  const m=chooseMode(a,t),name=t?.mode===m.id?t.model:m.defaultModel
+  const m=chooseMode(a,t),name=t?.mode===m.id?t.model:(lastTestedModel(a,m)||m.defaultModel)
   const options=m.models.map(v=>'<option value="'+e(v)+'" '+(name===v?'selected':'')+'>'+e(v)+'</option>').join('')
   const detail=modeDetail(a,m,name)
   return '<div class="agentconfig" data-id="'+a.id+'"><div class="row">'+(check?'<input type="checkbox" aria-label="'+e(a.name)+'" '+(selected?'checked':'')+'>':'')+avatar(a.id)+'<b class="grow">'+e(providerName(a))+'</b>'+
@@ -164,7 +176,7 @@ function readTeam(){
 function configure(){
   modal('Équipe et mission','<label>Description<textarea id="brief" maxlength="4000" rows="3">'+e(p.brief)+'</textarea></label><p>Sélectionne 2 à 6 IA distinctes. La première du tableau prépare le plan. Chaque tâche est relue par une autre IA.</p>'+
     '<small>'+L('Pour un essai hors ligne, un seul modèle local peut aussi jouer les deux rôles.','For offline testing, one local model can fill both roles.','Voor een offline test kan één lokaal model beide rollen vervullen.')+'</small>'+
-    ai.map(a=>agentConfig(a,p.team.find(t=>t.id===a.id))).join(''),btn('projectWizard',L('Connexion guidée','Guided setup','Verbindingshulp'),'star','quiet')+btn('saveTeam','Enregistrer','check','primary'),'wide')
+    museTeamNotice(p.team)+ai.map(a=>agentConfig(a,p.team.find(t=>t.id===a.id))).join(''),btn('projectWizard',L('Connexion guidée','Guided setup','Verbindingshulp'),'star','quiet')+btn('saveTeam','Enregistrer','check','primary'),'wide')
 }
 function enginePage(){
   if(!hw)return empty('Analyse du matériel…','Détection des modèles et de la mémoire disponible.',btn('refresh','Actualiser','refresh'))
@@ -217,8 +229,8 @@ function nodes(){
   return group
 }
 function brain(){
-  if(!p)return heading('Cerveau partagé','Sélectionne un projet pour ouvrir sa mémoire.')+(base.projects.length?cards(base.projects):empty('Crée ton premier projet','Les notes et les liens appartiennent au dossier du projet.',btn('demo','Découvrir la démo','play')))
-  return heading('Cerveau partagé','Relie deux notes en écrivant [[Titre de la note]].',btn('vault','Markdown','download')+btn('note','Nouvelle note','plus','primary'))+
+  if(!p)return heading('Cerveau partagé','Sélectionne un projet pour ouvrir sa mémoire.')+sbCard()+(base.projects.length?cards(base.projects):empty('Crée ton premier projet','Les notes et les liens appartiennent au dossier du projet.',btn('demo','Découvrir la démo','play')))
+  return heading('Cerveau partagé','Relie deux notes en écrivant [[Titre de la note]].',btn('vault','Markdown','download')+btn('note','Nouvelle note','plus','primary'))+sbCard()+
     '<div class="section"><div class="tabs">'+btn('memory','Graphe','graph',noteView==='graph'?'active':'','graph')+btn('memory','Liste · '+p.notes.length,'list',noteView==='list'?'active':'','list')+'</div>'+btn('open','Retour à l’atelier','arrow','quiet',p.id)+'</div>'+
     (noteView==='graph'?'<div class="graph panel"></div>':p.notes.length?'<div class="panel">'+p.notes.map(n=>btn('note','<div class="grow"><b>'+e(n.title)+'</b><small>'+e(n.body.slice(0,125))+'</small></div>'+badge(n.shared?'Partagée':'Privée'),'note','line',n.id)).join('')+'</div>':empty('Aucune note','Ajoute le contexte dont les IA auront besoin.'))
 }
@@ -262,7 +274,32 @@ function graphClick(n){
 function help(){
   modal('Guide de démarrage','<h3>1. Découvrir Oscar</h3><p>La simulation Portfolio photo montre une mission avec trois rôles fictifs, une correction et deux fichiers. Elle ne dépense aucun crédit.</p><h3>2. Préparer tes IA</h3><p>Dans Connexions IA, teste les agents détectés. Les échanges se font dans Oscar. Pour un modèle GGUF, ouvre Oscar Local puis active-le.</p><h3>3. Créer une mission</h3><p>Choisis un dossier et une équipe. Le premier modèle propose un plan. Chaque IA évalue ses compétences et Oscar répartit la production et le contrôle. Deux reprises sont possibles par tâche.</p><h3>4. Conserver et vérifier</h3><p>Seules les notes cochées sont partagées. Les résultats restent dans le dossier du projet. Vérifie le contenu des fichiers avant de les utiliser. Relancer crée une nouvelle mission indépendante.</p><small>Oscar IA · version de test 0.1 · 100 % local si tu choisis exclusivement des modèles hors ligne.</small>',btn('close','Compris','check','primary'))
 }
+function cliNav(){
+  return btn('cliOpen','CLI','cpu','nav','','aria-label="CLI · Genspark GenCode · Muse Code · Manus"')
+}
+function cliCard(){
+  return '<section class="sbCard panel row wrap" translate="no"><span class="tile">'+icon('cpu',23)+'</span><div class="grow"><h3>Genspark · Muse Code · Manus</h3>'+
+    '<small>'+L('Vérifie les commandes installées, puis connecte chaque client compatible avec son propre compte.',
+      'Check the installed command-line tools, then sign in to each supported client.',
+      'Controleer de geïnstalleerde opdrachtregelprogramma’s en meld je aan bij elke ondersteunde client.')+'</small></div>'+
+    btn('cliOpen',L('Connexion CLI','CLI setup','CLI-koppeling'),'chev','primary')+'</section>'
+}
+function sandboxPage(){
+  p=base.example
+  $('#side').innerHTML='<div class="brand"><img src="logo.svg" alt="">Oscar IA</div><small>SIMULATIONS</small>'+
+    btn('sbOpen','Second Brain','secondBrain','nav','','aria-label="Second Brain"')+
+    btn('museOpen','Muse · Meta','star','nav','','aria-label="Muse · Meta"')+
+    btn('gsOpen','Genspark','graph','nav','','aria-label="Genspark"')+btn('manusOpen','Manus','star','nav','','aria-label="Manus"')+cliNav()
+  $('#top').innerHTML='<div class="row">'+icon('lock')+' Essais locaux · Aucun compte connecté</div>'
+  view.className='experiments'
+  view.innerHTML=heading('Essayer les intégrations','Tous les exemples sont fictifs. Aucun accès à tes projets, aucun appel facturé.')+
+    cliCard()+sbCard()+'<section class="sbCard panel row wrap"><span class="tile">'+icon('star',23)+'</span><div class="grow"><h3>Muse · Meta</h3>'+
+    '<small>Essaie le chat, les images, la vidéo, la voix et le détourage. Sur l’écran fictif, Muse Wonder propose un geste sans l’exécuter.</small></div>'+
+    btn('museOpen','Simuler','play')+'</section>'+gsCard()+manusCard()+
+    '<small>Pour le parcours Second Brain, choisis « Brancher votre Second Brain » puis « Utiliser une clé fictive ». Le lien public ouvre le site dans un autre onglet.</small>'
+}
 function render(){
+  if(base.simulation)return sandboxPage()
   if(page==='home'&&$('#idea'))homeDraft=$('#idea').value
   graph?.destroy();graph=null
   frame()
@@ -337,6 +374,12 @@ async function create(d){
   if(!d.demo&&!d.existing&&!p.team.length)await act('projectWizard')
 }
 async function act(a,v){
+  if(a.startsWith('sb'))return sbAct(a,v)
+  if(a.startsWith('oauth')){sbClosed();return oauthAct(a,v)}
+  if(a.startsWith('cli'))return cliAct(a,v)
+  if(a.startsWith('muse'))return museAct(a,v)
+  if(a.startsWith('gs'))return gsAct(a,v)
+  if(a.startsWith('manus'))return manusAct(a,v)
   switch(a){
     case 'close':return close()
     case 'page':return change(v)
@@ -383,7 +426,7 @@ async function act(a,v){
     }
     case 'configure':return configure()
     case 'saveTeam':p=await rpc('configure',{id:p.id,brief:$('#brief').value,team:readTeam()});close();render();return
-    case 'run':if(!p.demo)return modal('Lancer la mission ?',(p.team.length===1?'<div class="notice">'+L('Deux rôles sur un même modèle local. La relecture ne sera pas indépendante.','Two roles use the same local model. Review is not independent.','Beide rollen gebruiken hetzelfde lokale model. De controle is niet onafhankelijk.')+'</div>':'')+'<p>Le brief, les notes cochées et les productions seront transmis aux IA sélectionnées. Un client installé peut utiliser un service distant.</p><div class="inset panel">'+p.team.map(t=>'<div class="row">'+avatar(t.id)+e(t.name)+' · '+e(t.model)+' ('+e(t.mode)+')</div>').join('')+'</div><p>'+p.notes.filter(n=>n.shared).length+' note(s) incluse(s). Jusqu’à '+(19+Math.max(2,p.team.length))+' appels potentiellement facturés. Aucun fichier existant ne sera lu par les IA.</p>'+limits(),btn('close','Annuler')+btn('confirm','Lancer','play','primary'))
+    case 'run':if(!p.demo)return modal('Lancer la mission ?',(p.team.length===1?'<div class="notice">'+L('Deux rôles sur un même modèle local. La relecture ne sera pas indépendante.','Two roles use the same local model. Review is not independent.','Beide rollen gebruiken hetzelfde lokale model. De controle is niet onafhankelijk.')+'</div>':'')+'<p>Le brief, les notes cochées et les productions seront transmis aux IA sélectionnées. Un client installé peut utiliser un service distant.</p><div class="inset panel">'+p.team.map(t=>'<div class="row">'+avatar(t.id)+e(t.name)+' · '+e(t.model)+' ('+e(t.mode)+')</div>').join('')+'</div><p>'+p.notes.filter(n=>n.shared).length+' note(s) incluse(s). Jusqu’à '+(19+Math.max(2,p.team.length))+' appels potentiellement facturés. Aucun fichier existant ne sera lu par les IA.</p>'+limits()+sbMission(),btn('close','Annuler')+btn('confirm','Lancer','play','primary'))
     // La simulation est locale.
     case 'confirm':await rpc('run',{id:p.id,team:p.team,brief:p.brief,previous:$('#previous')?.value,approvePlan:!!$('#reviewPlan')?.checked,budget:Number($('#budget')?.value)});return change('project',p.id)
     case 'plan':return reviewPlan()

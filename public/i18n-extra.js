@@ -1,6 +1,22 @@
 ;(() => {
   'use strict'
   const words = window.extraWords = {
+    'Second Brain · sélection expirée ou modifiée. Vérifie à nouveau l’aperçu.':['Second Brain · selection expired or changed. Review the preview again.','Second Brain · selectie verlopen of gewijzigd. Controleer het voorbeeld opnieuw.'],
+    'Second Brain · accès non vérifié ou trop large. Connexion bloquée.':['Second Brain · access is unverified or too broad. Connection blocked.','Second Brain · toegang is niet geverifieerd of te ruim. Verbinding geblokkeerd.'],
+    'Second Brain · accès non vérifié.':['Second Brain · access is unverified.','Second Brain · toegang is niet geverifieerd.'],
+    'Second Brain · données non conformes. Opération bloquée.':['Second Brain · unexpected data. Operation blocked.','Second Brain · onverwachte gegevens. Actie geblokkeerd.'],
+    'Second Brain · identifiant sensible possible. Retire-le avant de continuer.':['Second Brain · possible credentials detected. Remove them before continuing.','Second Brain · mogelijk gevoelige inloggegevens gevonden. Verwijder ze voor je doorgaat.'],
+    'Second Brain · limite cumulée de 4 000 caractères avec les notes partagées.':['Second Brain · 4,000 characters maximum including shared notes.','Second Brain · maximaal 4.000 tekens inclusief gedeelde notities.'],
+    'Second Brain · titre ou texte invalide. Maximum 4 000 caractères par note.':['Second Brain · invalid title or text. Maximum 4,000 characters per note.','Second Brain · ongeldige titel of tekst. Maximaal 4.000 tekens per notitie.'],
+    'Second Brain · envoi non confirmé. Vérifie la destination avant tout nouvel essai.':['Second Brain · delivery unconfirmed. Check the destination before trying again.','Second Brain · verzending niet bevestigd. Controleer de bestemming voordat je het opnieuw probeert.'],
+    'Second Brain · session interrompue. Vérifie les droits et reconnecte-toi.':['Second Brain · session interrupted. Check permissions and reconnect.','Second Brain · sessie onderbroken. Controleer de rechten en maak opnieuw verbinding.'],
+    'Second Brain · souvenir interdit à au moins un participant de cette mission.':['Second Brain · at least one mission participant cannot access this memory.','Second Brain · minstens één deelnemer aan deze opdracht heeft geen toegang tot deze herinnering.'],
+    'Confirme le partage de cette note privée.':['Confirm sharing this private note.','Bevestig het delen van deze privénotitie.'],
+    'Second Brain · précise un terme de recherche (120 caractères maximum).':['Second Brain · enter a search term (up to 120 characters).','Second Brain · geef een zoekterm op (maximaal 120 tekens).'],
+    'Second Brain · choisis de 1 à 3 souvenirs.':['Second Brain · choose 1 to 3 memories.','Second Brain · kies 1 tot 3 herinneringen.'],
+    'Second Brain · opération en cours.':['Second Brain · operation in progress.','Second Brain · bewerking bezig.'],
+    'Second Brain · équipe non autorisée.':['Second Brain · team not authorized.','Second Brain · team niet toegelaten.'],
+
     'Projet':['Project','Project'],
     'Note':['Note','Notitie'],
     'IA':['AI','AI'],

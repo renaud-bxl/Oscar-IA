@@ -11,6 +11,18 @@ import Darwin
     private var web: WKWebView!
     private var page: URL!
     private var node: Process?
+    private var installer: Process?
+    private var installing: NSAlert?
+    private var lightPreview: Bool {
+        preview && Bundle.main.object(forInfoDictionaryKey:"OscarLightPreview") as? Bool == true
+    }
+    private func local(_ fr:String, _ en:String, _ nl:String) -> String {
+        switch Locale.preferredLanguages.first?.prefix(2) {
+        case "fr": return fr
+        case "nl": return nl
+        default: return en
+        }
+    }
     private let input = Pipe()
     private let writer = DispatchQueue(label: "oscar.writer")
     private var pending: [String: Reply] = [:]
@@ -18,6 +30,7 @@ import Darwin
     private var storedKeys = Set<String>()
     private var panelOpen = false
     private let pilot = Pilot()
+    private let preview = Bundle.main.bundleIdentifier == "be.oscaria.desktop.preview.build4"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -28,8 +41,89 @@ import Darwin
         guard [page!, script].allSatisfy({ FileManager.default.isReadableFile(atPath: $0.path) }) else {
             return fail("L’application est incomplète. Vérifie la présence de public/index.html et bridge.mjs.")
         }
-        guard startNode(script) else { return }
+        let runtime = resources.appendingPathComponent("runtime")
+        if lightPreview {
+            if let system = nodePath(["/opt/homebrew/bin", "/usr/local/bin"]) {
+                startInterface(script, binary:system)
+            } else {
+                setupRuntime(script)
+            }
+            return
+        }
+        // Public packages are always complete. Never execute an unrelated
+        // program on PATH to repair a damaged or incomplete application.
+        guard FileManager.default.isReadableFile(atPath:runtime.appendingPathComponent("LICENSE").path),
+              let bundled = nodePath([runtime.path],requiredVersion:"v24.24.0") else {
+            return fail(local("Le moteur intégré est incomplet. Réinstalle le paquet Oscar IA officiel.",
+              "The bundled engine is incomplete. Reinstall the official Oscar IA package.",
+              "De ingebouwde motor is onvolledig. Installeer het officiële Oscar IA-pakket opnieuw."))
+        }
+        startInterface(script, binary:bundled)
+    }
 
+    private func setupRuntime(_ script:URL) {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let runtime = home.appendingPathComponent("Library/Application Support/be.oscaria.desktop.preview.build4/node-v24.24.0-darwin-arm64/bin/node")
+        let cached = FileManager.default.fileExists(atPath:runtime.path)
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath:"/bin/bash")
+        task.arguments = [script.deletingLastPathComponent().appendingPathComponent("runtime-setup.sh").path]
+        task.environment = ["PATH":"/usr/bin:/bin","HOME":home.path,"LC_ALL":"C"]
+        task.standardInput = FileHandle.nullDevice
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        let progress = NSAlert()
+        progress.messageText = local("Préparation d’Oscar IA","Preparing Oscar IA","Oscar IA voorbereiden")
+        progress.informativeText = cached ?
+            local("Vérification du moteur privé…","Checking the private engine…","Privémotor controleren…") :
+            local("Récupération du moteur Node.js 24.24.0 depuis nodejs.org pour Oscar uniquement. Aucune modification du système.",
+                  "Getting Node.js 24.24.0 from nodejs.org for Oscar only. No system changes.",
+                  "Node.js 24.24.0 wordt alleen voor Oscar opgehaald van nodejs.org. Geen systeemwijzigingen.")
+        let indicator = NSProgressIndicator(frame:NSRect(x:0,y:0,width:280,height:16))
+        indicator.isIndeterminate = true
+        indicator.startAnimation(nil)
+        progress.accessoryView = indicator
+        let cancel = progress.addButton(withTitle:local("Annuler","Cancel","Annuleren"))
+        cancel.target = self
+        cancel.action = #selector(cancelInstall)
+        installer = task
+        installing = progress
+        task.terminationHandler = { [weak self] process in
+            let status = process.terminationStatus
+            DispatchQueue.main.async {
+                guard let self, !self.closing, self.installer === process else { return }
+                self.installer = nil
+                self.installing?.window.orderOut(nil)
+                self.installing = nil
+                guard status == 0 else {
+                    if status == 2 {
+                        return self.fail(self.local("Téléchargement impossible. Vérifie ta connexion puis rouvre Oscar.",
+                            "Download failed. Check your connection and reopen Oscar.",
+                            "Download mislukt. Controleer je verbinding en open Oscar opnieuw."))
+                    }
+                    return self.fail(self.local("Le moteur privé n’a pas pu être vérifié. Utilise le paquet complet d’Oscar IA.",
+                        "The private engine could not be verified. Use the full Oscar IA package.",
+                        "De privémotor kon niet worden gecontroleerd. Gebruik het volledige Oscar IA-pakket."))
+                }
+                self.startInterface(script,binary:runtime)
+            }
+        }
+        do { try task.run() } catch {
+            installer = nil
+            installing = nil
+            return fail(local("Préparation impossible.","Setup could not start.","Installatie kan niet starten."))
+        }
+        progress.window.center()
+        progress.window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+    }
+
+    @objc private func cancelInstall() {
+        NSApp.terminate(nil)
+    }
+
+    private func startInterface(_ script: URL, binary: URL) {
+        guard startNode(script,binary:binary) else { return }
         let content = WKUserContentController()
         let javascript = """
         Object.defineProperty(window, 'oscarNative', {
@@ -51,7 +145,8 @@ import Darwin
         window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "Oscar IA"
+        let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? ""
+        window.title = preview ? "Oscar IA · Aperçu " + build + (lightPreview ? " · Léger" : " · Node intégré") : "Oscar IA"
         window.contentMinSize = NSSize(width: min(size.width, 980), height: min(size.height, 650))
         window.isReleasedWhenClosed = false
         window.contentView = web
@@ -99,11 +194,26 @@ import Darwin
         NSApp.terminate(nil)
     }
 
-    private func nodePath(_ paths: [String]) -> URL? {
+    // Keep a legacy Muse credential out of both Node processes, including
+    // the version check. No access to its existing Keychain entry is needed.
+    private var nodeEnvironment: [String: String] {
+        let environment = ProcessInfo.processInfo.environment
+        if preview {
+            let allowed = Set(["PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL", "SHELL"])
+            return environment.filter { allowed.contains($0.key) }
+        }
+        return environment.filter {
+            !$0.key.hasPrefix("DYLD_") && !$0.key.hasPrefix("NODE_") &&
+            !["MODEL_API_KEY", "META_API_KEY", "GENSPARK_ROUTER_KEY", "GSK_API_KEY"].contains($0.key)
+        }
+    }
+
+    private func nodePath(_ paths: [String], requiredVersion: String? = nil) -> URL? {
         for directory in paths where directory.hasPrefix("/") {
             let url = URL(fileURLWithPath: directory).appendingPathComponent("node")
             if !FileManager.default.isExecutableFile(atPath: url.path) { continue }
             let check = Process(), result = Pipe()
+            check.environment = ["PATH":"/usr/bin:/bin"]
             check.executableURL = url
             check.arguments = ["--version"]
             check.standardOutput = result
@@ -111,36 +221,24 @@ import Darwin
             do { try check.run() } catch { continue }
             check.waitUntilExit()
             let version = String(decoding: result.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            if check.terminationStatus == 0,
+            if check.terminationStatus == 0, version.hasPrefix("v"),
+               requiredVersion == nil || requiredVersion == version.trimmingCharacters(in:.whitespacesAndNewlines),
                let major = Int(version.dropFirst().prefix(while: { $0.isNumber })), major >= 22 { return url }
         }
         return nil
     }
 
-    private func startNode(_ script: URL) -> Bool {
-        var env = ProcessInfo.processInfo.environment
+    private func startNode(_ script: URL, binary: URL) -> Bool {
+        var env = nodeEnvironment
         var paths = (env["PATH"] ?? "").split(separator: ":").map(String.init).filter { $0.hasPrefix("/") }
         for directory in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"] where !paths.contains(directory) {
             paths.append(directory)
         }
-        let localRuntime = script.deletingLastPathComponent().appendingPathComponent("runtime").path
-        guard let binary = nodePath([localRuntime] + paths) else {
-            let code = Locale.preferredLanguages.first?.prefix(2) ?? "fr"
-            let dialog = NSAlert()
-            dialog.messageText = "Oscar IA · Node.js 22+"
-            dialog.informativeText = code == "nl" ? "Installeer Node.js LTS en open Oscar IA opnieuw." : code == "fr" ? "Installe Node.js LTS, puis relance Oscar IA." : "Install Node.js LTS and reopen Oscar IA."
-            dialog.addButton(withTitle: code == "fr" ? "Télécharger Node.js" : "Download Node.js")
-            dialog.addButton(withTitle: code == "fr" ? "Quitter" : code == "nl" ? "Sluiten" : "Quit")
-            if dialog.runModal() == .alertFirstButtonReturn, let url = URL(string: "https://nodejs.org/en/download") {
-                NSWorkspace.shared.open(url)
-            }
-            NSApp.terminate(nil)
-            return false
-        }
         env["PATH"] = paths.joined(separator: ":")
         env["OSCAR_MAC_DESKTOP"] = "1"
+        env["OSCAR_PREVIEW"] = preview ? "1" : "0"
         env["UV_THREADPOOL_SIZE"] = "12"
-        for (name, variable) in SecureKeys.names {
+        for (name, variable) in SecureKeys.names where !preview && name != "muse" {
             if let key = SecureKeys.read(name) {
                 env[variable] = key
                 storedKeys.insert(name)
@@ -211,9 +309,13 @@ import Darwin
         guard pending.count < 128 else { return replyHandler(nil, "Trop de requêtes simultanées.") }
         let id = UUID().uuidString
         if action == "keyStatus" {
-            return replyHandler(["enabled":true, "ids":Array(storedKeys)],nil)
+            return replyHandler(["enabled":!preview, "ids":Array(storedKeys)],nil)
         }
         var payload=request["payload"] as? [String:Any] ?? [:]
+        if ["keyStore","keyForget"].contains(action),
+            preview || ["muse","genspark"].contains(payload["id"] as? String ?? "") {
+            return replyHandler(nil,"Clé de session uniquement.")
+        }
         var callback:Reply = replyHandler
         if action == "keyStore" || action == "keyForget" {
             guard let name=payload["id"] as? String, SecureKeys.names[name] != nil else {return replyHandler(nil,"Unknown provider")}
@@ -314,6 +416,8 @@ import Darwin
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func applicationWillTerminate(_ notification: Notification) {
         closing = true
+        if let task = installer, task.isRunning { task.terminate() }
+        installer = nil
         flush("Fermeture d’Oscar IA.")
         web?.configuration.userContentController.removeScriptMessageHandler(forName: "oscar", contentWorld: .page)
         guard let child = node, child.isRunning else { return }

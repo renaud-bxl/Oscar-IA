@@ -277,3 +277,18 @@ test('Si un second test échoue, l’ancienne coche de connexion disparaît',asy
   await assert.rejects(run("act('doProbe')"))
   assert.equal(run("tested.has('claude|account|default')"),false)
 })
+
+test('Bureau · Manus mène à l’API et Router identifie uniquement le modèle testé',async()=>{
+  const router={id:'genspark',name:'Genspark Router',keyEnv:'GENSPARK_ROUTER_KEY',modes:[
+    {id:'api',name:'API',ready:true,models:[],defaultModel:'',detail:'Clé de session'}]}
+  const {els,run}=launch('fr',hardware,[...inventory(),router])
+  await delay(50)
+  assert.match(els['#side'].innerHTML,/data-do="manusApi"/)
+  assert.doesNotMatch(run('teamPage()'),/Connexion vérifiée/)
+  run("tested.add('genspark|api|fictif/alpha')")
+  assert.match(run('teamPage()'),/Connexion vérifiée · fictif\/alpha/)
+  run("wizard('genspark')")
+  assert.match(els['#modal'].innerHTML,/value="fictif\/alpha"/)
+  run('tested.clear()')
+  assert.doesNotMatch(run('teamPage()'),/Connexion vérifiée · fictif/)
+})

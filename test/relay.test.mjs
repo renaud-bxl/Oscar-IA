@@ -43,7 +43,7 @@ test('Arrêt immédiat pendant un transfert manuel',async t=>{
 test('Pilote limité aux éléments visibles, texte simple et directions reconnues',async ()=>{
   let result
   const app=application({providers,ask:async()=>JSON.stringify(result)})
-  const plan=()=>app('pilotPlan',{agent:{id:'muse',mode:'api',model:'m'},goal:'Chercher',snapshot:'[1] Recherche'})
+  const plan=()=>app('pilotPlan',{agent:{id:'openai',mode:'api',model:'m'},goal:'Chercher',snapshot:'[1] Recherche'})
   result={index:1,kind:'type',text:'Bruxelles',reason:'Recherche'}
   assert.deepEqual(await plan(),result)
   result.index=2;await assert.rejects(plan())

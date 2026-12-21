@@ -12,6 +12,12 @@ on:
       - 'test/**'
       - '.github/workflows/release.yml'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the tested packages to GitHub Releases"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -77,6 +83,7 @@ jobs:
             "https://nodejs.org/dist/v24.24.0/$runtime.tar.gz" -o "$runtime.tar.gz"
           printf '%s  %s\n' "$sha" "$runtime.tar.gz" | shasum -a 256 -c -
           tar -xzf "$runtime.tar.gz" "$runtime/bin/node" "$runtime/LICENSE"
+          /usr/bin/codesign --verify --strict -R='anchor apple generic and identifier "node" and certificate leaf[subject.OU] = "HX7739G8FX"' "$PWD/$runtime/bin/node"
           test "$("$PWD/$runtime/bin/node" --version)" = v24.24.0
           test -s "$runtime/LICENSE"
           echo "$PWD/$runtime/bin" >> "$GITHUB_PATH"
@@ -95,11 +102,33 @@ jobs:
           cmp "$OSCAR_NODE_LICENSE" "$app/Contents/Resources/runtime/LICENSE"
           bash mac/installer.sh "$app" "$RUNNER_TEMP/installer"
           mkdir -p release
-          if [[ -f "$RUNNER_TEMP/installer/Oscar-IA-macOS.dmg" ]]; then
-            cp "$RUNNER_TEMP/installer/Oscar-IA-macOS.dmg" release/Oscar-IA-macOS-arm64.dmg
-          else
-            cp "$RUNNER_TEMP/installer/Oscar-IA-macOS.zip" release/Oscar-IA-macOS-arm64.zip
-          fi
+          for format in dmg zip; do
+            cp "$RUNNER_TEMP/installer/Oscar-IA-macOS.$format" "release/Oscar-IA-macOS-arm64.$format"
+          done
+
+      - name: Verify the Mac ZIP and read-only DMG contain the same app
+        if: matrix.system == 'macos'
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          extracted="$RUNNER_TEMP/extracted-mac"
+          disk="$RUNNER_TEMP/mounted-mac"
+          /usr/bin/ditto -x -k release/Oscar-IA-macOS-arm64.zip "$extracted"
+          mkdir "$disk"
+          hdiutil attach -nobrowse -readonly -mountpoint "$disk" release/Oscar-IA-macOS-arm64.dmg
+          trap 'hdiutil detach "$disk"' EXIT
+          test "$(readlink "$disk/Applications")" = /Applications
+          for folder in "$extracted/Oscar IA" "$disk"; do
+            app="$folder/Oscar-IA.app"
+            test -s "$folder/LIRE-MOI - README - LEESMIJ.txt"
+            test -x "$app/Contents/MacOS/OscarIA"
+            codesign --verify --strict --deep "$app"
+            codesign --display --verbose=2 "$app"
+            cmp "$RUNNER_TEMP/Oscar-IA.app/Contents/MacOS/OscarIA" "$app/Contents/MacOS/OscarIA"
+            cmp "$OSCAR_NODE" "$app/Contents/Resources/runtime/node"
+            cmp "$OSCAR_NODE_LICENSE" "$app/Contents/Resources/runtime/LICENSE"
+            bash mac/check-runtime.sh "$app/Contents/Resources/runtime"
+          done
 
       - name: Install Electron packaging tools
         if: matrix.system != 'macos'
@@ -142,7 +171,18 @@ jobs:
         timeout-minutes: 3
         run: |
           set -euo pipefail
-          node --input-type=commonjs <<'NODE'
+          runner=node
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            # Run both the test driver and the bridge from the extracted ZIP.
+            # A preinstalled Node must never make this test pass.
+            runner="$RUNNER_TEMP/extracted-mac/Oscar IA/Oscar-IA.app/Contents/Resources/runtime/node"
+            export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+            unset NODE_OPTIONS NODE_PATH
+            if command -v node >/dev/null; then exit 1; fi
+            env -i HOME="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP" PATH=/usr/bin:/bin "$runner" qa/embedded-start.mjs "$RUNNER_TEMP/extracted-mac/Oscar IA/Oscar-IA.app" release
+            env -i HOME="$RUNNER_TEMP" TMPDIR="$RUNNER_TEMP" PATH=/usr/bin:/bin "$runner" qa/preview.mjs "$RUNNER_TEMP/extracted-mac/Oscar IA/Oscar-IA.app"
+          fi
+          "$runner" --input-type=commonjs <<'NODE'
           const fs = require('node:fs')
           const path = require('node:path')
           const assert = require('node:assert/strict')
@@ -151,7 +191,7 @@ jobs:
           const win = process.platform === 'win32'
           assert.equal(process.arch, mac ? 'arm64' : 'x64')
           const runtime = mac
-            ? path.join(process.env.RUNNER_TEMP, 'Oscar-IA.app/Contents/Resources')
+            ? path.join(process.env.RUNNER_TEMP, 'extracted-mac/Oscar IA/Oscar-IA.app/Contents/Resources')
             : path.resolve(win ? 'desktop/dist/win-unpacked' : 'desktop/squashfs-root')
           const bundle = mac ? runtime : path.join(runtime, 'resources/oscar')
           const executable = mac ? 'runtime/node' : win ? 'Oscar IA.exe' :
@@ -160,6 +200,10 @@ jobs:
           assert.ok(executable, 'Packaged executable missing')
           const binary = path.join(runtime,executable)
           fs.accessSync(binary, fs.constants.X_OK)
+          if (mac) {
+            assert.equal(fs.realpathSync(process.execPath),fs.realpathSync(binary))
+            assert.equal(process.version,'v24.24.0')
+          }
           if (!mac) assert.ok(fs.statSync(path.join(runtime,'resources/app.asar')).size > 0)
           for (const file of ['public/index.html','public/app.js','bridge.mjs','core.mjs','workflow.mjs']) {
             assert.deepEqual(fs.readFileSync(path.join(bundle,file)),fs.readFileSync(file))
@@ -188,7 +232,11 @@ jobs:
 
   publish:
     needs: build
-    if: github.repository == 'renaud-bxl/Oscar-IA' && github.ref == 'refs/heads/main'
+    # Only an explicit release commit on main, or a requested manual release.
+    if: >-
+      github.repository == 'renaud-bxl/Oscar-IA' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish == true) ||
+       (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release: Oscar IA ')))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -199,22 +247,26 @@ jobs:
         with:
           pattern: oscar-*
           path: incoming
-      - name: Require all three installers and compute checksums
+      - name: Require all four packages and compute checksums
         run: |
           set -euo pipefail
           shopt -s nullglob
           find incoming -maxdepth 3 -type f -printf '%p %s bytes\n'
-          mac=(incoming/oscar-macos/Oscar-IA-macOS-arm64.*)
-          [[ "${mac[0]:-}" =~ \.(dmg|zip)$ ]]
-          test "${#mac[@]}" -eq 1
+          installers=(
+            incoming/oscar-macos/Oscar-IA-macOS-arm64.dmg
+            incoming/oscar-macos/Oscar-IA-macOS-arm64.zip
+            incoming/oscar-windows/Oscar-IA-Windows-x64.exe
+            incoming/oscar-linux/Oscar-IA-Linux-x64.AppImage
+          )
           mkdir release
-          for installer in "${mac[0]}" incoming/oscar-windows/Oscar-IA-Windows-x64.exe incoming/oscar-linux/Oscar-IA-Linux-x64.AppImage; do
+          for installer in "${installers[@]}"; do
             test -f "$installer" && test ! -L "$installer" || exit 1
             test "$(stat -c %s "$installer")" -gt 10000000
             cp "$installer" release/
           done
           cd release
           sha256sum Oscar-IA-* > SHA256SUMS.txt
+          test "$(wc -l < SHA256SUMS.txt)" -eq 4
           sha256sum --check SHA256SUMS.txt
       - name: Publish the beta as the latest release
         env:
@@ -228,11 +280,19 @@ jobs:
 
           **Bêta de test.** Sauvegarde tes projets avant utilisation. Les applications Windows et macOS ne disposent pas de signature d’un éditeur vérifié. macOS peut bloquer cette version non notariée.
 
+          Dans Intelligence, clique sur Second Brain sous Catalogue IA. Oscar IA est gratuit. Second Brain est un service payant facultatif. Choisis la lecture, l’ajout ou les deux selon les droits de ta clé. Confirme chaque opération. La mémoire des projets reste locale. Contrôle les droits affichés avant toute recherche ou tout ajout. Les essais automatisés utilisent un service fictif.
+
+          Sur Mac Apple Silicon, choisis le DMG ou le ZIP. Pour le ZIP, décompresse le fichier et glisse Oscar-IA.app dans Applications. Les deux formats contiennent la même application. GitHub héberge les fichiers sans leur conférer de signature Apple.
+
           Choisis le fichier pour Windows x64, macOS Apple Silicon ou Linux x64. Le moteur Node.js est inclus. Pour Linux, rends le fichier AppImage exécutable. Vérifie le téléchargement avec SHA256SUMS.txt. La démonstration fonctionne hors ligne. Les fournisseurs distants peuvent facturer les requêtes.
 
           ## English
 
           **Test beta.** Back up your projects before use. Windows and macOS builds have no verified publisher signature. macOS may block this unnotarized version.
+
+          In Intelligence, open Second Brain below the model catalog. Oscar IA is free. Second Brain is a paid, optional service. Select read access, write access or both, subject to the permissions granted by your key. Confirm each operation. Project memory stays local. Review the reported permissions before searching or adding a memory. Automated checks use simulated services.
+
+          On Apple Silicon Macs, choose the DMG or ZIP. Extract the ZIP and drag Oscar-IA.app to Applications. Both formats contain the same app. Hosting files on GitHub does not provide an Apple signature.
 
           Choose the Windows x64, Apple Silicon macOS or Linux x64 file. The Node.js runtime is included. On Linux, mark the AppImage as executable. Verify downloads against SHA256SUMS.txt. The demo runs offline. Remote providers may bill requests.
           NOTES

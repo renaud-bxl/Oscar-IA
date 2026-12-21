@@ -3,8 +3,8 @@
 const repository = 'renaud-bxl/Oscar-IA'
 const releaseAPI = 'https://api.github.com/repos/' + repository + '/releases?per_page=20'
 
-// These are the stable native filenames published in v0.1.0-beta.3.
-// The GitHub latest alias also works when the anonymous API quota is exhausted.
+// Only exact installer filenames from this repository are allowed. A source
+// archive or an unverified "latest/download" ZIP is never an app download.
 const publishedFiles = {
   'Oscar-IA-macOS-arm64.dmg':['mac','DMG','Apple silicon'],
   'Oscar-IA-macOS-arm64.zip':['mac','ZIP','Apple silicon'],
@@ -12,18 +12,15 @@ const publishedFiles = {
   'Oscar-IA-Linux-x64.AppImage':['linux','AppImage','x64']
 }
 const latestDownload = 'https://github.com/'+repository+'/releases/latest/download/'
-function identifyAsset(asset) {
+function identifyAsset(asset,tag) {
   const name = asset?.name
-  if (!Object.hasOwn(publishedFiles,name) || !asset.size || asset.state !== 'uploaded') return
+  if (typeof name !== 'string' || !Object.hasOwn(publishedFiles,name) ||
+      !Number.isSafeInteger(asset.size) || asset.size <= 0 || asset.state !== 'uploaded') return
+  if (typeof tag !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,127}$/.test(tag)) return
+  const url = 'https://github.com/'+repository+'/releases/download/'+tag+'/'+name
+  if (asset.browser_download_url !== url) return
   const [platform,format,arch] = publishedFiles[name]
-  try {
-    const url = new URL(asset.browser_download_url)
-    const prefix = '/' + repository.toLowerCase() + '/releases/download/'
-    if (url.origin !== 'https://github.com' || url.username || url.password ||
-        !url.pathname.toLowerCase().startsWith(prefix) || url.search || url.hash ||
-        decodeURIComponent(url.pathname.split('/').pop()) !== name) return
-    return {platform,name,arch,format,size:asset.size,url:url.href}
-  } catch {return}
+  return {platform,name,arch,format,size:asset.size,url}
 }
 function defaults() {
   const result={mac:[],win:[],linux:[]}
@@ -36,17 +33,24 @@ function defaults() {
 function collectBuilds(releases) {
   if (!Array.isArray(releases)) throw new Error('Invalid release list')
   const result = { mac:[], win:[], linux:[] }
-  const available = releases.filter(r => r && !r.draft && r.published_at && Array.isArray(r.assets))
+  const available = releases.filter(r => r && !r.draft && typeof r.published_at==='string' &&
+    Number.isFinite(Date.parse(r.published_at)) && Array.isArray(r.assets))
     .sort((a,b) => Date.parse(b.published_at) - Date.parse(a.published_at))
   for (const release of available) {
-    const files = release.assets.map(identifyAsset).filter(Boolean)
-      .sort((a,b) => Number(a.format==='ZIP') - Number(b.format==='ZIP'))
-    for (const file of files) {
-      if (result[file.platform].length) continue
-      const sum = new URL('SHA256SUMS.txt',file.url).href
-      const checksum = release.assets.some(a => a.name==='SHA256SUMS.txt' && a.state==='uploaded' &&
-        a.browser_download_url===sum) ? sum : null
-      result[file.platform].push({...file,tag:release.tag_name,preview:release.prerelease,checksum})
+    const files = release.assets.map(asset=>identifyAsset(asset,release.tag_name)).filter(Boolean)
+    for (const system of ['mac','win','linux']) {
+      if (result[system].length) continue
+      // Choose both formats from this one release. Never borrow an older ZIP
+      // when the new release only provides a disk image.
+      const formats = system==='mac' ? ['DMG','ZIP'] : system==='win' ? ['EXE'] : ['AppImage']
+      for (const format of formats) {
+        const file = files.find(item=>item.platform===system && item.format===format)
+        if (!file || (format==='ZIP' && release!==available[0])) continue
+        const sum = new URL('SHA256SUMS.txt',file.url).href
+        const checksum = release.assets.some(a=>a?.name==='SHA256SUMS.txt' && a.state==='uploaded' &&
+          Number.isSafeInteger(a.size) && a.size>0 && a.browser_download_url===sum) ? sum : null
+        result[system].push({...file,tag:release.tag_name,preview:release.prerelease,checksum})
+      }
     }
   }
   return result
@@ -143,8 +147,19 @@ function bootPage() {
     for (const system of ['mac','win','linux']) {
       const card = find('[data-system="'+system+'"]')
       const section = card.querySelector('.files')
-      const files = results?.[system] || []
+      const candidates = results?.[system] || []
+      const files = guide ? candidates : candidates.slice(0,1)
       card.dataset.format = files[0]?.format || ''
+      if (files.length) count++
+      if (guide && system==='mac') {
+        const zip = files.some(file=>file.format==='ZIP')
+        card.dataset.zip = String(zip)
+        const note = find('#mac-zip-note')
+        note.hidden = zip || !files.length
+        note.textContent = status==='pending' ? t('Checking for a ZIP on GitHub…','Recherche du ZIP sur GitHub…') :
+          status==='failed' ? t('Could not check the ZIP on GitHub. Try again later.','Vérification du ZIP impossible sur GitHub. Réessaie plus tard.') :
+          t('There is no direct ZIP for this release. Use the DMG above.','Aucun ZIP direct pour cette version. Utilise le DMG ci-dessus.')
+      }
       section.replaceChildren()
       if (!files.length) {
         const placeholder = document.createElement('span')
@@ -154,16 +169,17 @@ function bootPage() {
         section.append(placeholder)
       }
       for (const file of files) {
-        count++
         const wrapper = document.createElement('div')
         const anchor = document.createElement('a')
+        const zip = guide && file.format==='ZIP'
+        const label = zip ? t('Direct ZIP from GitHub','ZIP direct via GitHub') :
+          t('Download ','Télécharger ')+file.format+(file.arch?' · '+file.arch:'')
         anchor.href = file.url
-        anchor.className = 'file'
+        anchor.className = zip && files.length>1 ? 'file direct-zip' : 'file'
         anchor.title = file.name
-        anchor.setAttribute('aria-label',t('Download ','Télécharger ')+file.name)
-        anchor.innerHTML = icon('download',18)
-        const format = file.format
-        anchor.append(document.createTextNode(t('Download ','Télécharger ')+format+(file.arch?' · '+file.arch:'')))
+        anchor.setAttribute('aria-label',label+' · '+file.name)
+        anchor.innerHTML = icon(zip?'box':'download',18)
+        anchor.append(document.createTextNode(label))
         const meta = document.createElement('p')
         meta.className='meta'
         const size = (file.size/1e6).toLocaleString(locale,{maximumFractionDigits:1})
@@ -176,7 +192,7 @@ function bootPage() {
           meta.append(filename)
         }
         wrapper.append(anchor,meta)
-        if (guide && file.checksum) {
+        if (guide && file.checksum && file===files.at(-1)) {
           const checksum = document.createElement('a')
           checksum.href = file.checksum
           checksum.className = 'checksum'

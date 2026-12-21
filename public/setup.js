@@ -105,6 +105,7 @@ function setupScreen(){
     const detected=desktop.map(a=>a.desktopName||a.name).join(' · ')
     const count=candidates.length
     body='<h2>'+(s.projectId?e(p.name):L('Compose ton équipe par défaut','Build your default team','Stel je standaardteam samen'))+'</h2><p>'+L('Choisis deux IA pour la relecture ou un seul modèle local. Oscar coordonne les échanges dans le projet.','Choose two AI services for review or one local model. Oscar coordinates the conversation inside the project.','Kies twee AI-diensten voor controle of één lokaal model. Oscar coördineert alle gesprekken in het project.')+'</p>'+
+      (missing.some(t=>t.id==='muse'&&!agent(t.id))?museTeamNotice(s.team)+w('removeMuse',L('Retirer Muse de la sélection','Remove Muse from selection','Muse uit selectie verwijderen')):'')+
       (missing.length?'<div class="notice">'+L('À reconnecter','Reconnect','Opnieuw verbinden')+' · '+missing.map(t=>e(agent(t.id)?.name||t.id)).join(', ')+'</div>':'')+
       (desktop.length||count?'<div class="agentInfo">'+
         (detected?'<small>'+L('Applications détectées','Apps detected','Gevonden apps')+' · '+e(detected)+'</small>':'')+
@@ -122,7 +123,7 @@ function setupScreen(){
     const m=modes.find(x=>x.id===s.mode)||chooseMode(a,entry&&available(entry)?entry:null)
     s.mode=m.id
     const account=!!m.account,local=m.id==='local',builtin=a.id==='oscar',key=a.keyEnv&&!account
-    const model=s.model??(entry?.mode===m.id?entry.model:null)??m.defaultModel
+    const model=s.model??(entry?.mode===m.id?entry.model:null)??(lastTestedModel(a,m)||m.defaultModel)
     const short={api:L('Clé API','API key','API-sleutel'),local:L('Modèle local','Local model','Lokaal model')}
     const details=m.id==='api'?L('Les appels API peuvent être facturés séparément de ton abonnement. Ta clé est temporaire par défaut.','API usage may be billed separately from your subscription. Keys are temporary by default.','API-gebruik kan los van je abonnement worden aangerekend. Sleutels zijn standaard tijdelijk.'):
       builtin&&!hw?.active?L('Sélectionne un modèle GGUF de confiance. Oscar utilise llama.cpp pour le faire fonctionner sur ton ordinateur.','Choose a trusted GGUF model. Oscar uses llama.cpp to run it on this computer.','Kies een vertrouwd GGUF-model. Oscar gebruikt llama.cpp om het op deze computer uit te voeren.'):tr(m.detail)
@@ -159,7 +160,7 @@ function setupScreen(){
       if(m.ready||!local)body+='<small>'+L('Le test envoie un seul message court. Il peut consommer du crédit.','The test sends one short message and may use credit.','De test stuurt één kort bericht en kan krediet verbruiken.')+'</small>'
     }
     if(m.id==='api'&&!m.ready)body+='<small>'+L('1. Ouvre le portail du fournisseur. 2. Crée une clé et colle-la ici. 3. Clique sur Tester, puis ajoute cette IA.','1. Open the provider portal. 2. Create and paste a key. 3. Test the connection and add this AI.','1. Open de website van de aanbieder. 2. Maak een sleutel en plak hem hier. 3. Test de verbinding en voeg de AI toe.')+'</small>'
-    const guides=ai.filter(ready)
+    const guides=ai.filter(a=>a.id!=='genspark'&&ready(a))
     if(guides.length)body+='<details><summary>'+L('Besoin d’aide ? Demander à une IA','Need help? Ask an AI','Hulp nodig? Vraag het aan AI')+'</summary><small>'+L('Une requête avec le nom du fournisseur et les modes détectés. Aucune clé ni donnée de projet. Frais possibles.','One request with the service name and available modes. No keys or project content. Charges may apply.','Eén aanvraag met de dienstnaam en de gevonden opties. Geen sleutels of projectinhoud. Mogelijk betalend.')+'</small><div class="row"><select id="guide">'+guides.map(g=>'<option value="'+g.id+'">'+e(g.name)+'</option>').join('')+'</select>'+w('advice',L('Me guider','Guide me','Help mij'))+'</div></details>'
     const ok=tested.has([a.id,m.id,model].join('|'))
     body+='<div id="setResult" role="status">'+(ok?L('Connexion vérifiée','Connection verified','Verbinding gecontroleerd'):'')+'</div>'
@@ -202,6 +203,7 @@ async function setupAct(key,arg,button){
     return
   }
   if(key==='choose'){s.id=arg;s.mode=null;s.model=null;s.report='';return go()}
+  if(key==='removeMuse'){s.team=s.team.filter(t=>t.id!=='muse');return go()}
   if(key==='mode'){s.mode=arg;s.model=null;return go()}
   if(key==='store')return change('store')
   if(key==='docs')return rpc('helpLink',{id:arg})
@@ -255,6 +257,7 @@ async function setupAct(key,arg,button){
   }
   const model=$('#wizardModel')?.value.trim()||a?.modes.find(x=>x.id===s.mode)?.defaultModel
   if(key==='test'||key==='add'){
+    if(a?.id==='genspark'&&(!model||model==='default'))throw Error(L('Indique l’identifiant exact du modèle Genspark Router.','Enter the exact Genspark Router model ID.','Vul de exacte model-ID van Genspark Router in.'))
     const apiKey=$('#wizardKey')?.value.trim()
     if(apiKey){
       if(key==='test')await rpc('key',{id:a.id,key:apiKey})

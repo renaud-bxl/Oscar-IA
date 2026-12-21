@@ -60,7 +60,7 @@
     const root = document.createElement('div')
     root.className = 'pi-page'
     container.replaceChildren(root)
-    const agents = ai.flatMap(a => a.modes.filter(m => m.ready && m.id !== 'relay').flatMap(m => {
+    const agents = ai.filter(a=>!['muse','genspark'].includes(a.id)).flatMap(a => a.modes.filter(m => m.ready && m.id !== 'relay').flatMap(m => {
       const current = team.find(x => x.id === a.id && x.mode === m.id)?.model
       const models = [...new Set([current, m.defaultModel, ...m.models])].filter(model =>
         model && (m.id !== 'local' || m.models.includes(model)))

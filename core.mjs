@@ -1,4 +1,6 @@
 import fs from 'node:fs'
+import {setMuseSessionKey,setRouterSessionKey} from './providers.mjs'
+import {brainActions,secondBrain} from './second-brain.mjs'
 import os from 'node:os'
 import path from 'node:path'
 import {randomUUID as uid} from 'node:crypto'
@@ -43,8 +45,8 @@ function exportFiles(project,session){
   }
   return out
 }
-export function application({home=os.homedir(),providers,ask,run,engine,pick}){
-  const config=path.join(home,'.oscar-ia'), index=path.join(config,'projects.json'), base=path.join(home,'Oscar IA')
+export function application({home=os.homedir(),preview=false,providers,ask,run,engine,pick,brain=secondBrain()}){
+  const config=path.join(home,preview?'.oscar-ia-preview-4':'.oscar-ia'), index=path.join(config,'projects.json'), base=path.join(home,preview?'Oscar IA Aperçu 4':'Oscar IA')
   const settingsPath=path.join(config,'preferences.json')
   function prefs(recover=false){
     if(!fs.existsSync(settingsPath))return {}
@@ -135,10 +137,10 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
       return {id,mode,model:name,name:a.name}
     })
   }
-  function launch(p,previousId,budget,manual=false){
+  function launch(p,previousId,budget,manual=false,memories=[]){
     check(!live,'Une autre mission est en cours.')
     const language=prefs().lang||'fr'
-    const notes=p.notes.filter(n=>n.shared).map(n=>n.title+'\n'+n.body).join('\n\n')
+    const notes=p.notes.filter(n=>n.shared===true).map(n=>n.title+'\n'+n.body).join('\n\n')
     check(notes.length<=4000,'Réduis les notes partagées à 4 000 caractères.')
     const s={id:uid(),date:now(),brief:p.brief,team:p.team,events:[],tasks:[],files:[],status:'running'}
     if(p.team.length===1 && p.team[0].mode==='local'){
@@ -203,7 +205,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         emit({agent:req.id,type:'log',message:'Dans l’attente de la réponse de l’application externe.'})
       })
     }
-    Promise.resolve().then(()=>run({approvePlan,agents:s.team,previous:previous?.files||[],brief:p.brief,notes,ask:dispatch,emit,signal:cancel.signal})).then(r=>{
+    Promise.resolve().then(()=>run({approvePlan,agents:s.team,previous:previous?.files||[],brief:p.brief,notes,memories,ask:dispatch,emit,signal:cancel.signal})).then(r=>{
       cancel.signal.throwIfAborted()
       s.status=r.approved?'approved':'blocked';s.summary=r.summary
     }).catch(e=>{
@@ -230,9 +232,12 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
   return async function handle(action,d={}){
     switch(action){
       case 'shutdown':
+        setMuseSessionKey('');setRouterSessionKey('')
+        brain.disconnect()
         // A removed project drive must not prevent runtime cleanup on exit.
         try{return stopMission()}catch(error){console.error(error.message);return false}
       case 'probe':case 'pilotPlan':case 'advice':{
+        if(action==='pilotPlan')check(!['muse','genspark'].includes(d.agent?.id),'Muse et Genspark Router ne pilotent pas cet ordinateur.')
         check(!live,'Attends la fin de la mission.')
         const [agent]=await team([d.agent],true,true)
         check(agent.mode!=='relay','Choisis une connexion automatique pour ce test.')
@@ -265,6 +270,7 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
       }
       case 'init':{
         const settings=prefs(true)
+        if(preview && !settings.done){settings.done=true;settings.lang=settings.lang||'fr'}
         return {projects:list(),base:settings.folder||base,settings,sample,live:live?.p.id||null}
       }
       case 'settings':{
@@ -286,6 +292,8 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         check(!live,'Attends la fin de la mission.')
         const prov=(await providers()).find(a=>a.id===d.id)
         check(prov?.keyEnv,'Ce fournisseur ne nécessite pas de clé.')
+        if(d.id==='genspark'){setRouterSessionKey(d.key?text(d.key,8192):'');return true}
+        if(d.id==='muse'){setMuseSessionKey(d.key?text(d.key,8192):'');return true}
         if(d.key)process.env[prov.keyEnv]=text(d.key,8192)
         else delete process.env[prov.keyEnv]
         return true
@@ -301,6 +309,11 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
       case 'cancel':check(live && live.p.id===d.id,'Aucune mission en cours.');return stopMission()
     }
     let p=get(d.id)
+    if(brainActions.has(action)){
+      const idle=()=>check(live?.p.id!==p.id,'Mission en cours, édition suspendue.')
+      if(!['sbStatus','sbDisconnect','sbDiscard'].includes(action))idle()
+      return brain.handle(action,d,p,()=>{idle();return get(d.id)})
+    }
     if(action==='get')return {...p,request:live?.p.id===p.id?live.request:null}
     if(action==='vault')return (await import('./vault.mjs')).exportVault(p,prefs().lang||'fr')
     if(action==='planReply'){
@@ -335,7 +348,11 @@ export function application({home=os.homedir(),providers,ask,run,engine,pick}){
         }
         if(action==='run'){
           if(p.demo)check(p.team.every(t=>t.mode==='demo'),'Équipe de simulation invalide.')
-          launch(p,d.previous,d.budget,d.approvePlan===true)
+          // Only an explicit, one-use approval can augment this run. The
+          // context never enters the project, preferences or session object.
+          const memories=Object.hasOwn(d,'secondBrain')
+            ? await brain.forMission(p,d.secondBrain,()=>get(d.id),d) : []
+          launch(p,d.previous,d.budget,d.approvePlan===true,memories)
         }else save(p)
         return p
       }

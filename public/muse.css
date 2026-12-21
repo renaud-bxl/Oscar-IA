@@ -1,0 +1,34 @@
+.muDialog{width:min(670px,94vw)}
+.muBody{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-wrap:anywhere}
+.muOffline,.muCheck,.muTurn,.muQuote{display:flex;align-items:center;gap:10px}
+.muOffline{font-size:13px;border-radius:10px;padding:10px 12px;color:#99e8d0;background:#50ddb112}
+.muTabs{display:flex;flex-wrap:wrap;gap:5px}
+.muTabs button{padding:7px 10px;min-height:34px;background:transparent;border-color:transparent;color:#c3c4d2}
+.muTabs .muOn,.muTabs button:hover{background:#b49aff20;border-color:#b49aff30;color:#d4c6ff}
+.muFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:12px}
+.muFields select,.muFields label{width:100%;min-width:0}
+.muFields:empty{display:none}
+.muBody fieldset,.muBody blockquote,.muQuote{margin:0;border:1px solid #ffffff19;border-radius:12px;padding:13px 15px;background:#13141b;min-width:0}
+.muBody fieldset{max-height:200px;overflow:auto}
+.muBody legend,.muQuote small{font-size:12px;color:var(--lav)}
+.muTurn,.muCheck{align-items:flex-start;cursor:pointer}
+.muTurn b,.muTurn small{white-space:pre-wrap;unicode-bidi:plaintext}
+.muTurn+.muTurn{padding-top:12px}
+.muTurn input,.muCheck input{margin:2px 0;accent-color:var(--lav);width:17px;height:17px;flex:none}
+.muQuote{justify-content:space-between;flex-wrap:wrap;background:linear-gradient(110deg,#2c253f,#191921)}
+.muQuote strong{font-size:23px;font-weight:600;letter-spacing:-.03em}
+.muQuote b{font-size:13px;font-weight:500;color:#d3d4e4}
+.muBody pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:28vh;overflow:auto;margin:0;padding:13px;font-size:12px;line-height:1.55;border:1px solid #ffffff15;background:#101118;color:#ddddea}
+.muDetail{font-size:13px;color:#d7d7e6}
+@media(max-width:540px){.muDialog{padding:16px}.muDialog footer button{flex:1 1 auto}.muQuote strong{font-size:20px}}
+.muScreen{width:min(100%,360px);aspect-ratio:16/9;display:grid;place-items:center;justify-self:center;background:radial-gradient(ellipse at 30% 0%,#393251,#16151f 74%);border:1px solid #ffffff20;border-radius:12px}
+.muScreen span{padding:9px 22px;background:#d7cdff;color:#181223;border-radius:8px;font-weight:600}
+.cliNative .cliClient{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#ffffff03;display:grid;gap:8px}
+.cliNative .cliClient h3{font-size:15px}
+.cliNative .cliClient p{font-size:13px;margin:0;color:#d4d4df}
+.cliNative .cliClient small{margin:0}
+.cliNative .cliState{font-size:12px;color:#c5bfd6}
+.cliNative .cliState.ok{color:var(--green)}
+.cliNative .cliProblem{color:#ffbf91}
+.cliTrials{margin:12px 0 18px}
+.cliTrials summary{color:var(--dim);cursor:pointer;margin-bottom:8px}

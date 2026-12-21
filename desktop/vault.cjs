@@ -3,7 +3,11 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const {randomUUID} = require('node:crypto')
 
-const providers = new Set(['openai','claude','gemini','muse','mistral','deepseek','lmstudio'])
+const providers = new Set(['openai','claude','gemini','mistral','deepseek','lmstudio'])
+// Older versions may have stored Muse in the same encrypted record. Retain
+// the entry when re-sealing other changes, without exposing or restoring it.
+const storedProviders = new Set([...providers,'muse'])
+const activeIds = entries => [...entries.keys()].filter(id => providers.has(id))
 const linuxBackends = new Set(['gnome_libsecret','kwallet','kwallet5','kwallet6'])
 const unavailable = 'Le stockage sécurisé de ce système est indisponible. Utilise une clé de session.'
 const failed = 'Mise à jour de la clé impossible. Vérifie le stockage et réessaie en dehors d’une mission.'
@@ -27,10 +31,10 @@ function validKey(key) {
 function openRecord(storage, data) {
   if (data === null) return new Map()
   const record = JSON.parse(storage.decryptString(data))
-  if (record?.version !== 1 || !Array.isArray(record.entries) || record.entries.length > providers.size) throw Error()
+  if (record?.version !== 1 || !Array.isArray(record.entries) || record.entries.length > storedProviders.size) throw Error()
   const values = new Map()
   for (const pair of record.entries) {
-    if (!Array.isArray(pair) || pair.length !== 2 || !providers.has(pair[0]) ||
+    if (!Array.isArray(pair) || pair.length !== 2 || !storedProviders.has(pair[0]) ||
         values.has(pair[0]) || !validKey(pair[1])) throw Error()
     values.set(pair[0],pair[1])
   }
@@ -70,9 +74,9 @@ function createVault({directory, storage, bridge, platform = process.platform}) 
       try {
         ciphertext = await readFile(file)
         const record = openRecord(storage,ciphertext)
-        ids = [...record.keys()]
+        ids = activeIds(record)
         usable = true
-        const results = await Promise.allSettled([...record].map(([id,key]) => bridge.call('key',{id,key})))
+        const results = await Promise.allSettled(ids.map(id => bridge.call('key',{id,key:record.get(id)})))
         return results.every(r => r.status === 'fulfilled')
       } catch {
         // A locked keyring or a damaged file must never trigger plaintext storage
@@ -112,7 +116,7 @@ function createVault({directory, storage, bridge, platform = process.platform}) 
       if (!enabled()) throw Error()
       await fs.rename(tmp,file)
       ciphertext = sealed
-      ids = [...entries.keys()]
+      ids = activeIds(entries)
     } catch (error) {
       if (applied) {
         try { await bridge.call('key',{id,key:previous}) } catch { usable = false }
@@ -127,7 +131,7 @@ function createVault({directory, storage, bridge, platform = process.platform}) 
         return enabled() ? {enabled:true,ids:[...ids]} : {enabled:false,ids:[]}
       }
       const id = payload.id
-      if (!providers.has(id)) throw Error('Fournisseur de clé inconnu.')
+      if (!providers.has(id) && !(action === 'key' && ['muse','genspark'].includes(id))) throw Error('Fournisseur de clé inconnu.')
       if (!['key','keyStore','keyForget'].includes(action)) throw Error('Commande inconnue.')
       const raw = action === 'keyForget' ? '' : payload.key
       if (!(action !== 'keyStore' && raw === '') && !validKey(raw)) throw Error('Clé invalide.')

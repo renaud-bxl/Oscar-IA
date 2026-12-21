@@ -147,3 +147,9 @@ textarea{resize:vertical;line-height:1.5}
 
 .avatar svg,.avatar img{width:67%;height:67%;display:block}
 .familyMark{display:grid;place-items:center;min-width:40px;height:40px;background:#ffffff06;border-radius:12px;color:#cebaff;font-size:28px}
+
+/* Keep all integrations reachable on smaller Mac displays. */
+aside#side{min-height:0;overflow-y:auto;scrollbar-width:thin}
+#side .sbDirect{color:#dfd7ff}
+#side .sbDirect svg{color:#bda9ff}
+#side .sbDirect:hover,#side .sbDirect:focus-visible{background:#9980ff1c;color:#fff}

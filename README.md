@@ -11,6 +11,10 @@ English · Français · Nederlands
 
 # Oscar IA
 
+**New in the desktop beta** · [Second Brain](SECOND-BRAIN.md) is available under **Intelligence**, below the model catalog. Oscar IA is free. Second Brain is a paid, optional service. Select read access, write access or both. Review the reported permissions, then approve each search or addition. Local project memory remains separate. Live service compatibility is still being verified.
+
+**Nouveau dans la bêta de bureau** · [Second Brain](SECOND-BRAIN.md) est accessible sous **Intelligence**, juste après **Catalogue IA**. Oscar IA est gratuit. Second Brain est un service payant facultatif. Choisis la lecture, l’ajout ou les deux. Vérifie les droits annoncés et confirme chaque opération. La mémoire de chaque projet reste locale. La compatibilité avec le service réel reste à confirmer.
+
 Describe your project once. Your AI team proposes who should take each task and who should review it. Compare changes against an approved version and export the finished files to a new folder.
 
 ### [A shared brain for each project](https://renaud-bxl.github.io/Oscar-IA/#brain)
@@ -38,7 +42,7 @@ Choose **Try without a key** during setup. In the photo portfolio demo, a review
 ### Bring your own models
 
 - **Connect in one click.** Choose **Connect my AI agents** on the home screen. Oscar tests detected clients and one model per available local engine without sharing project data. It adds those that respond to your default team, up to six members. If prompted, choose **Sign in** to approve access with the provider. Tests may count against your quota.
-- **No key to enter in Oscar** when a supported client is installed and signed in. Oscar can work with Codex, Claude Code, Antigravity, DeepSeek Harness and Vibe ACP. The last two integrations are experimental. A desktop app alone does not confirm access. APIs remain available for OpenAI, Claude, Gemini, Meta Muse, Mistral and DeepSeek.
+- **No key to enter in Oscar** when a supported client is installed and signed in. Oscar can work with Codex, Claude Code, Antigravity, DeepSeek Harness and Vibe ACP. The last two integrations are experimental. A desktop app alone does not confirm access. APIs remain available for OpenAI, Claude, Gemini, Mistral and DeepSeek.
 - **Oscar Local** runs GGUF models through llama.cpp. Browse 15 models by use case, compare estimated memory needs, review licenses and verify downloads. You can also use **Ollama** or **LM Studio**.
 - **Guided connections** work inside a project. Test a service, opt into system-protected key storage where available and review task assignments before production.
 
@@ -73,7 +77,7 @@ Choisis **Découvrir sans clé** au démarrage. Dans la démo du portfolio photo
 ### Choisir ses IA
 
 - **Connexion en un clic.** Sur l’accueil, clique sur **Connecter mes IA**. Oscar teste les clients détectés et un modèle par moteur local disponible, sans transmettre les données du projet. Il complète ton équipe par défaut avec les IA qui répondent, dans la limite de six membres. Si nécessaire, clique sur **Se connecter** pour valider l’accès chez le fournisseur. Les tests peuvent consommer du quota.
-- **Aucune clé à saisir dans Oscar** si le client compatible est installé et connecté. Oscar prend en charge Codex, Claude Code, Antigravity, DeepSeek Harness et Vibe ACP. Les deux dernières intégrations sont expérimentales. Détecter une app ne confirme pas l’accès au compte. Le mode API reste disponible pour OpenAI, Claude, Gemini, Meta Muse, Mistral et DeepSeek.
+- **Aucune clé à saisir dans Oscar** si le client compatible est installé et connecté. Oscar prend en charge Codex, Claude Code, Antigravity, DeepSeek Harness et Vibe ACP. Les deux dernières intégrations sont expérimentales. Détecter une app ne confirme pas l’accès au compte. Le mode API reste disponible pour OpenAI, Claude, Gemini, Mistral et DeepSeek.
 - **Oscar Local** utilise llama.cpp pour exécuter des modèles GGUF. Le catalogue compare 15 modèles, estime leurs besoins en mémoire, indique leurs licences et vérifie les téléchargements. **Ollama** et **LM Studio** sont également pris en charge.
 - **La connexion guidée** est accessible dans chaque projet. Teste un service, choisis si le système doit mémoriser ta clé quand son coffre est disponible et vérifie les rôles avant la production.
 
@@ -90,7 +94,7 @@ node --test test/*.test.mjs desktop/*.test.cjs
 
 | Reference · Référence | Location · Emplacement |
 |---|---|
-| macOS build · Compilation Mac | `bash mac/build.sh` |
+| macOS build · Compilation Mac | [Node.js, DMG & ZIP](mac/RUNTIME.md) |
 | Electron builds · Compilation Windows et Linux | [desktop](desktop/README.md) |
 | Connectors · Connecteurs | [CONNECTEURS.md](CONNECTEURS.md) |
 | Local inference · Inférence locale | [MOTEUR.md](MOTEUR.md) |

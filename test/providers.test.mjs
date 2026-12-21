@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtemp, writeFile, rm } from 'node:fs/promises'
 import { join, delimiter } from 'node:path'
 import { tmpdir } from 'node:os'
-import { providers, ask } from '../providers.mjs'
+import { randomUUID } from 'node:crypto'
+import { providers, ask, setMuseSessionKey, setRouterSessionKey } from '../providers.mjs'
+import { application } from '../core.mjs'
 
 // Aucune facture, aucun appel réseau. Les clés des tests sont fictives.
 const input = { prompt: 'Rédige un sommaire.', model: 'test-model', mode: 'api' }
@@ -35,7 +37,7 @@ test('Inventaire local sans appel distant, sans clé, sans modèle cloud', async
     ? { models: [{name:'qwen'}, {name:'other', remote_host:'https://remote.host'}, {name:'x:cloud'}, {name:'tag', remote_model:'online'}] }
     : { data: [{id:'my-model'}] })
   const list = await providers()
-  assert.equal(list.length, 9)
+  assert.deepEqual(list.map(p => p.id), ['openai','claude','gemini','muse','genspark','mistral','deepseek','ollama','lmstudio','oscar'])
   assert.doesNotMatch(JSON.stringify(list), /secret-/)
   assert.deepEqual(list.find(p => p.id === 'ollama').modes[0].models, ['qwen'])
   assert.deepEqual(list.find(p => p.id === 'lmstudio').modes[0].models, ['my-model'])
@@ -44,9 +46,138 @@ test('Inventaire local sans appel distant, sans clé, sans modèle cloud', async
   assert.ok(calls.every(req => req.method === 'GET' && req.url.startsWith('http://127.0.0.1:')))
 })
 
-test('Six API distantes, extraction de la réponse finale uniquement', async t => {
+test('Muse · une variable héritée et un ancien projet ne permettent aucun envoi', async t => {
+  const marker = randomUUID()
+  environment(t,{ MODEL_API_KEY: marker, OPENAI_API_KEY: randomUUID() })
+  const calls = stub(t, () => ({models:[], data:[]}))
+  const list = await providers()
+  const provider=list.find(p=>p.id==='muse')
+  assert.equal(provider.keyEnv,'MODEL_API_KEY')
+  assert.deepEqual(provider.modes.map(m=>[m.id,m.ready]),[['api',false]])
+  assert.ok(!JSON.stringify(list).includes(marker))
+  assert.ok(!JSON.stringify(calls).includes(marker))
+  assert.ok(calls.every(c => c.method === 'GET' && c.url.startsWith('http://127.0.0.1:')))
+  calls.length = 0
+  const muse = {id:'muse',mode:'api',model:'muse-spark-1.3'}
+  await assert.rejects(ask({...input,...muse}), /MODEL_API_KEY/)
+  for (const mode of ['account','cli','relay','local','demo']) {
+    await assert.rejects(ask({...input,...muse,mode}), /Mode non disponible/)
+  }
+  // Reopen a synthetic project made with the former catalogue.
+  const home = await mkdtemp(join(tmpdir(),'oscar-legacy-muse-'))
+  t.after(() => rm(home,{recursive:true,force:true}))
+  const legacy = {...muse,name:'Muse',modes:[{id:'api',ready:true}]}
+  const old = application({home,providers:async()=>[...list.filter(a=>a.id!=='muse'),legacy]})
+  const brief = 'Mission fictive'
+  const {id} = await old('create',{folder:home,name:'Test',brief})
+  const team = [{id:'openai',mode:'api',model:'test-model'},muse]
+  const project = await old('configure',{id,brief,team})
+  const app = application({home,providers:async()=>list,ask,run:()=>assert.fail('mission')})
+  assert.ok(process.env.MODEL_API_KEY === marker)
+  for (const action of ['probe','pilotPlan','advice']) {
+    await assert.rejects(app(action,{agent:muse,provider:'muse',goal:'Test',snapshot:'[1] Test'}))
+  }
+  await assert.rejects(app('run',{id,brief,team}))
+  assert.deepEqual(await app('get',{id}),{...project,request:null})
+  assert.equal(calls.length,0)
+})
+
+test('Muse · clé de session explicite, API Meta isolée, retrait et absence de données dans les erreurs', async t=>{
+  const inherited=randomUUID(), key=randomUUID()
+  environment(t,{MODEL_API_KEY:inherited,META_API_KEY:randomUUID()})
+  t.after(()=>setMuseSessionKey(''))
+  let fail=false
+  const calls=stub(t,({url})=>{
+    if(url.startsWith('http://127.0.0.1:'))return {models:[],data:[]}
+    if(fail)return Response.json({message:key},{status:401})
+    return {output:[
+      {type:'reasoning',content:[{type:'output_text',text:'ignorer'}]},
+      {type:'message',content:[{type:'output_text',text:'OK'}]}
+    ]}
+  })
+  const muse={id:'muse',mode:'api',model:'muse-spark-1.3'}
+  const app=application({providers,ask})
+  assert.throws(()=>setMuseSessionKey(key+'\r\n'),/invalide/)
+  await app('key',{id:'muse',key})
+  assert.ok(process.env.MODEL_API_KEY===inherited)
+  const list=await providers()
+  assert.equal(list.find(x=>x.id==='muse').modes[0].ready,true)
+  assert.ok(!JSON.stringify(list).includes(key))
+  assert.equal(calls.filter(c=>c.method==='POST').length,0)
+  assert.equal(await app('probe',{agent:muse}),'OK')
+  assert.equal(await ask({...input,...muse,json:true}),'OK')
+  const outgoing=calls.filter(c=>c.method==='POST')
+  assert.equal(outgoing.length,2)
+  assert.equal(outgoing[1].body.text.format.type,'json_object')
+  for(const c of outgoing){
+    assert.equal(c.url,'https://api.meta.ai/v1/responses')
+    assert.ok(c.headers.Authorization==='Bearer '+key)
+    assert.equal(c.redirect,'error')
+    assert.equal(c.body.model,muse.model)
+    assert.equal(c.body.store,false)
+    assert.ok(!Object.hasOwn(c.body,'tools')&&!JSON.stringify(c.body).includes(key))
+  }
+  fail=true
+  await assert.rejects(ask({...input,...muse}),err=>err.message.includes('401')&&!err.message.includes(key))
+  await app('key',{id:'muse',key:''})
+  assert.equal((await providers()).find(x=>x.id==='muse').modes[0].ready,false)
+  await assert.rejects(ask({...input,...muse}),/MODEL_API_KEY/)
+  assert.equal(calls.filter(c=>c.method==='POST').length,3)
+})
+
+test('Genspark Router · modèle explicite et clé de session distincte de GenCode et Muse', async t=>{
+  const inherited=randomUUID(), key=randomUUID(), meta=randomUUID()
+  environment(t,{GENSPARK_ROUTER_KEY:inherited,GSK_API_KEY:randomUUID(),GSK_BASE_URL:'https://example.invalid'})
+  t.after(()=>{setRouterSessionKey('');setMuseSessionKey('')})
+  let fail=false
+  const calls=stub(t,({url})=>{
+    if(url.startsWith('http://127.0.0.1:'))return {models:[],data:[]}
+    if(fail)return Response.json({message:key},{status:402})
+    return {choices:[{message:{content:'OK',reasoning_content:'ignorer'},finish_reason:'stop'}]}
+  })
+  const app=application({providers,ask})
+  const id='genspark', provider=async()=>(await providers()).find(p=>p.id===id)
+  const router={id,mode:'api',model:'fictif/texte-v1'}
+  assert.throws(()=>setRouterSessionKey(key+'\r\n'),/invalide/)
+  setMuseSessionKey(meta)
+  const before=await provider()
+  assert.deepEqual(before.modes.map(m=>[m.id,m.ready,m.models,m.defaultModel]),[['api',false,[],'']])
+  await assert.rejects(ask({...input,...router}),/GENSPARK_ROUTER_KEY/)
+  await app('key',{id,key})
+  const configured=await provider()
+  assert.equal(configured.modes[0].ready,true)
+  assert.ok(!JSON.stringify(configured).includes(key))
+  assert.ok(process.env.GENSPARK_ROUTER_KEY===inherited)
+  for(const model of [undefined,'','default',' injection','https://invalid?x']){
+    await assert.rejects(ask({...input,...router,model}),/modèle/i)
+  }
+  await assert.rejects(ask({...input,...router,mode:'cli'}),/Mode non disponible/)
+  assert.equal(calls.filter(c=>c.method==='POST').length,0)
+  assert.equal(await app('probe',{agent:router}),'OK')
+  assert.equal(await ask({...input,...router,json:true}),'OK')
+  const outgoing=calls.filter(c=>c.method==='POST')
+  assert.equal(outgoing.length,2)
+  assert.equal(outgoing[1].body.response_format.type,'json_object')
+  for(const c of outgoing){
+    assert.equal(c.url,'https://www.genspark.ai/api/v1/chat/completions')
+    assert.ok(c.headers.Authorization==='Bearer '+key)
+    assert.equal(c.redirect,'error')
+    assert.equal(c.body.model,router.model)
+    assert.equal(c.body.messages.length,1)
+    assert.equal(c.body.messages[0].role,'user')
+    assert.ok(!Object.hasOwn(c.body,'tools')&&!JSON.stringify(c.body).includes(key))
+  }
+  fail=true
+  await assert.rejects(ask({...input,...router}),err=>err.message.includes('402')&&!err.message.includes(key))
+  await app('key',{id,key:''})
+  assert.equal((await provider()).modes[0].ready,false)
+  await assert.rejects(ask({...input,...router}),/GENSPARK_ROUTER_KEY/)
+  assert.equal(calls.filter(c=>c.method==='POST').length,3)
+})
+
+test('Cinq API distantes, extraction de la réponse finale uniquement', async t => {
   environment(t, { OPENAI_API_KEY:'o', ANTHROPIC_API_KEY:'a', MISTRAL_API_KEY:'m',
-    MODEL_API_KEY:'f', GEMINI_API_KEY:'g', DEEPSEEK_API_KEY:'d' })
+    GEMINI_API_KEY:'g', DEEPSEEK_API_KEY:'d' })
   const calls = stub(t, ({url}) => {
     if (url.endsWith('responses')) return {output:[
       {type:'reasoning', content:[{type:'output_text',text:'ignorer'}]},
@@ -59,17 +190,16 @@ test('Six API distantes, extraction de la réponse finale uniquement', async t =
     ]}
     return {choices:[{message:{content:'OK',reasoning_content:'ignorer'}}]}
   })
-  for (const id of ['openai','claude','gemini','muse','mistral','deepseek']) {
+  for (const id of ['openai','claude','gemini','mistral','deepseek']) {
     assert.equal(await ask({id,...input,json:true}), 'OK')
   }
-  assert.equal(calls.length, 6)
-  for (const i of [0,3]) {
-    assert.equal(calls[i].body.store,false)
-    assert.equal(calls[i].body.text.format.type,'json_object')
-  }
-  for (const i of [4,5]) assert.equal(calls[i].body.response_format.type,'json_object')
+  assert.equal(calls.length, 5)
+  assert.equal(calls[0].url,'https://api.openai.com/v1/responses')
+  assert.equal(calls[0].body.store,false)
+  assert.equal(calls[0].body.text.format.type,'json_object')
+  for (const i of [3,4]) assert.equal(calls[i].body.response_format.type,'json_object')
   assert.deepEqual(calls.map(c => c.headers.Authorization || c.headers['x-api-key'] || c.headers['x-goog-api-key']),
-    ['Bearer o','a','g','Bearer f','Bearer m','Bearer d'])
+    ['Bearer o','a','g','Bearer m','Bearer d'])
   for (const c of calls) {
     assert.match(c.url, /^https:\/\//)
     assert.equal(c.redirect, 'error')
@@ -202,4 +332,16 @@ console.log(JSON.stringify({type:'turn.failed',error:{message:'diagnostic-intern
   await assert.rejects(ask({...input,id:'openai',mode:'cli'}), error =>
     /connexion non vérifiée/.test(error.message) && !error.message.includes('diagnostic-interne'))
   await assert.rejects(ask({...input,id:'claude',mode:'account'}), /aucune réponse textuelle/)
+})
+
+test('Muse et Router · rejeter une réponse qui répète une clé de session',async t=>{
+  const key=randomUUID()
+  setMuseSessionKey(key)
+  setRouterSessionKey(key)
+  t.after(()=>{setMuseSessionKey('');setRouterSessionKey('')})
+  stub(t,()=>({output:[{type:'message',content:[{type:'output_text',text:key}]}],
+    choices:[{message:{content:key},finish_reason:'stop'}]}))
+  for(const id of ['muse','genspark']){
+    await assert.rejects(ask({...input,id}),err=>/confidentiel/.test(err.message)&&!err.message.includes(key))
+  }
 })

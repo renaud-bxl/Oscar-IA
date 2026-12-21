@@ -20,6 +20,8 @@ const providersById = {
     apps: ['Gemini', 'Google Gemini'], cli: 'gemini-api', cliName: 'Gemini API CLI' },
   muse: { name: 'Muse', keyEnv: 'MODEL_API_KEY', models: ['muse-spark-1.3', 'muse-spark-1.1'],
     apps: ['Muse'] },
+  // Model IDs and availability depend on the Genspark Router account.
+  genspark: { name: 'Genspark Router', keyEnv: 'GENSPARK_ROUTER_KEY', models: [], apps: [] },
   mistral: { name: 'Mistral', keyEnv: 'MISTRAL_API_KEY', models: ['mistral-small-latest', 'mistral-medium-latest', 'mistral-large-latest'],
     apps: ['Vibe', 'Le Chat', 'Mistral', 'Mistral Le Chat', 'Le Chat - Mistral AI', 'Le Chat – Mistral AI', 'Mistral Vibe'], cli: 'vibe', cliName: 'Vibe Code', cliModels: ['mistral-large-4-0', 'mistral-medium-latest'] },
   deepseek: { name: 'DeepSeek', keyEnv: 'DEEPSEEK_API_KEY', models: ['deepseek-flash', 'deepseek-v4-pro'],
@@ -29,7 +31,21 @@ const providersById = {
   oscar: { name: 'OSCAR Local', apps: [] }
 }
 
+// These Model API and Router sessions are independent of Muse Code and
+// GenCode sign-ins. Neither session key is inherited or exported to children.
+let museSessionKey = '', routerSessionKey = ''
+function sessionValue(name, value) {
+  if (typeof value !== 'string' || value.length > 8192 || (value && !/^[\x21-\x7e]+$/.test(value))) {
+    throw new Error(name + ' · clé de session invalide.')
+  }
+  return value
+}
+export function setMuseSessionKey(value) { museSessionKey = sessionValue('Muse', value) }
+export function setRouterSessionKey(value) { routerSessionKey = sessionValue('Genspark Router', value) }
+
 function keyOf(cfg) {
+  if (cfg === providersById.muse) return museSessionKey
+  if (cfg === providersById.genspark) return routerSessionKey
   return cfg.keyEnv ? process.env[cfg.keyEnv]?.trim() : undefined
 }
 
@@ -230,6 +246,7 @@ function statusError(name, status) {
   const help = ({
     400: 'Vérifie le modèle, le format et la taille de la demande.',
     401: 'Authentification refusée. Vérifie ta clé.',
+    402: 'Vérifie les crédits disponibles pour cette API.',
     403: 'Accès refusé pour ce compte.',
     404: 'Modèle ou service introuvable.',
     413: 'Le contexte transmis est trop volumineux.',
@@ -338,7 +355,12 @@ const joinText = (content, kind = 'text') => Array.isArray(content)
 async function cloudAnswer(id, cfg, model, prompt, signal, json) {
   const key = keyOf(cfg)
   if (!key) throw new Error(cfg.name + ' · ajoute ' + cfg.keyEnv + '.')
-  const post = (url, body, headers = bearer(key)) => request(cfg.name, url, headers, body, signal)
+  const post = async (url, body, headers = bearer(key)) => {
+    const data = await request(cfg.name, url, headers, body, signal)
+    if ((id === 'muse' || id === 'genspark') && JSON.stringify(data).includes(key))
+      throw new Error(cfg.name + ' · réponse refusée, contenu confidentiel.')
+    return data
+  }
   if (id === 'openai' || id === 'muse') {
     const api = id === 'openai' ? 'https://api.openai.com' : 'https://api.meta.ai'
     const result = await post(api + '/v1/responses', {
@@ -364,7 +386,12 @@ async function cloudAnswer(id, cfg, model, prompt, signal, json) {
     if (!Array.isArray(result.steps)) return ''
     return joinText(result.steps.findLast(step => step?.type === 'model_output')?.content)
   }
-  const url = id === 'mistral' ? 'https://api.mistral.ai/v1/chat/completions' : 'https://api.deepseek.com/chat/completions'
+  const url = {
+    genspark: 'https://www.genspark.ai/api/v1/chat/completions',
+    mistral: 'https://api.mistral.ai/v1/chat/completions',
+    deepseek: 'https://api.deepseek.com/chat/completions'
+  }[id]
+  if (!url) throw new Error('Fournisseur inconnu.')
   return chatText(cfg.name, await post(url, { model, messages: messages(prompt), max_tokens: maxTokens,
     ...(json ? { response_format: { type: 'json_object' } } : {}) }))
 }
@@ -500,6 +527,9 @@ export async function ask({ id, mode, model, prompt, signal, json = false }) {
   if (typeof id !== 'string' || !Object.hasOwn(providersById, id)) throw new Error('Fournisseur inconnu.')
   const cfg = providersById[id]
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error('Demande vide.')
+  if (id === 'genspark' && (!model || model === 'default')) {
+    throw new Error('Genspark Router · indique l’identifiant exact du modèle.')
+  }
   if (!validModelName(model) ||
     (cfg.models && !/^[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,159}$/.test(model))) throw new Error('Modèle invalide.')
   const timer = AbortSignal.timeout(240000)

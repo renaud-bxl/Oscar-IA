@@ -1,5 +1,18 @@
 # Brancher les IA dans OSCAR IA
 
+Pour la clé Oscar dédiée, utilise **Connecter Second Brain** dans l’application de bureau. Le service publié reste à vérifier. Pour les essais isolés, ouvre **Oscar-Simulation.command**. Les nouveaux agents sont exclus de la connexion automatique. Voir les [prérequis GenCode et Muse Code](CLIENTS-CLI.md), [les simulations Meta](MUSE.md) et [la mémoire facultative Second Brain](SECOND-BRAIN.md). Les instructions suivantes concernent uniquement le mode normal.
+
+## Aperçu de bureau
+
+| Accès | Comment le vérifier | Limite |
+|---|---|---|
+| Muse et Genspark Router | **Connexions IA → API → Tester** avec une clé de session. Pour Router, indique l’identifiant exact du modèle. | Une réponse valide le modèle testé. Aucune clé n’est reprise de l’environnement pour ces deux fournisseurs. |
+| Muse Code et GenCode | **CLI → Connecter** si le client est admissible. | L’ouverture du client n’autorise aucune mission. |
+| Manus | **Manus → Vérifier la clé** puis vérification séparée de la consigne et du coût. | Tâches autonomes uniquement. CLI non confirmée. |
+| Second Brain | **Connecter Second Brain** puis la lecture, l’ajout ou les deux et une autorisation explicite. | Vérification sans lecture, aucun envoi automatique. |
+
+L’aperçu macOS n’utilise pas le trousseau des connexions existantes. Les tests de ces nouveautés reposent sur des réponses fictives. Les fonctionnalités décrites ci-dessous concernent les autres connecteurs.
+
 ## Connecter mes IA
 
 Sur l’accueil, clique sur **Connecter mes IA**. Oscar envoie un court test à chaque client compatible détecté, sans transmettre le contenu du projet. Oscar teste aussi un modèle par moteur local disponible. Il annonce les modèles susceptibles d’être chargés en mémoire avant le test. Les clients qui répondent rejoignent ton équipe par défaut, dans la limite de six IA. Tes projets existants et tes choix d’API sont conservés. Les tests peuvent consommer du quota.
@@ -15,7 +28,6 @@ Configure les clés dans OSCAR pour la session en cours ou lance le serveur avec
 | [OpenAI](https://developers.openai.com/api/docs/quickstart) | `OPENAI_API_KEY` | [Codex](https://developers.openai.com/codex/noninteractive) déjà connecté, avec le compte pris en charge par Codex. Le modèle `default` laisse le choix au client. |
 | [Claude](https://platform.claude.com/docs/en/api/messages/create) | `ANTHROPIC_API_KEY` | [Claude Code](https://code.claude.com/docs/en/cli-reference) avec son compte ou en mode API avec clé, sans outils. |
 | [Gemini](https://aistudio.google.com/docs/get-started) | `GEMINI_API_KEY` | Antigravity avec son compte Google ou [Gemini API CLI](https://aistudio.google.com/docs/cli) avec la clé ou le trousseau configuré par `gemini-api configure`. |
-| [Muse de Meta](https://dev.meta.ai/docs/quickstart) | `MODEL_API_KEY` | API uniquement. OSCAR ne lance pas Muse Code, car il ne peut pas garantir la désactivation de ses outils. |
 | [Mistral](https://docs.mistral.ai/inference/conversations/chat-completion) | `MISTRAL_API_KEY` | Vibe ACP avec son compte (expérimental) ou [Vibe Code](https://docs.mistral.ai/vibe/code/cli/work-with-cli) récent avec la même clé et les outils désactivés. |
 | [DeepSeek](https://api-docs.deepseek.com/) | `DEEPSEEK_API_KEY` | DeepSeek Harness avec son compte (expérimental). |
 
